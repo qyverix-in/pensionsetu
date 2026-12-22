@@ -9,6 +9,7 @@ import { PublicLayout } from '@/components/PublicLayout';
 import { Button, Card, Input, Label, FieldError } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError, setSessionToken } from '@/lib/api';
+import { usePublicConfig } from '@/hooks/usePublicConfig';
 import type { User, AppLang } from '@/types';
 
 const loginSchema = z.object({
@@ -27,6 +28,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { login, setUser } = useAuth();
   const [mode, setMode] = useState<'password' | 'otp'>('password');
+  // The sign-in code option appears only when this deployment really sends SMS.
+  const smsSignIn = usePublicConfig().data?.sms_sign_in === true;
   const [error, setError] = useState<string | null>(null);
 
   // OTP state
@@ -67,7 +70,14 @@ export function LoginPage() {
       });
       setOtpSent(true);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to send OTP');
+      const code = err instanceof ApiError ? (err.data as { code?: string } | undefined)?.code : undefined;
+      setError(
+        code === 'sms_unavailable'
+          ? t('auth.smsUnavailable')
+          : err instanceof ApiError && err.status === 429
+            ? t('auth.codeWait')
+            : t('auth.sendFailed'),
+      );
     } finally {
       setOtpBusy(false);
     }
@@ -86,7 +96,7 @@ export function LoginPage() {
       setUser(res.user);
       redirectForRole(res.user);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Invalid or expired OTP');
+      setError(err instanceof ApiError && err.status === 429 ? t('auth.codeWait') : t('auth.codeFailed'));
     } finally {
       setOtpBusy(false);
     }
@@ -103,6 +113,7 @@ export function LoginPage() {
             <p className="text-sm text-muted-foreground mt-1.5">{t('auth.loginSubtitle')}</p>
           </div>
 
+          {smsSignIn && (
           <div className="grid grid-cols-2 rounded-xl border border-border bg-ivory p-1 dark:bg-[#082223]">
             <button
               type="button"
@@ -123,6 +134,7 @@ export function LoginPage() {
               {t('auth.otpTab')}
             </button>
           </div>
+          )}
 
           {error && (
             <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800 dark:bg-rose-950/50 dark:border-rose-800 dark:text-rose-200">
@@ -178,6 +190,7 @@ export function LoginPage() {
                     <Label htmlFor="otp-code">{t('auth.otpCode')}</Label>
                     <Input
                       id="otp-code"
+                      autoComplete="one-time-code"
                       inputMode="numeric"
                       maxLength={6}
                       value={otpCode}

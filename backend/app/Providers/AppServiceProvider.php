@@ -10,6 +10,7 @@ use App\Contracts\Providers\SmsGatewayInterface;
 use App\Models\Application;
 use App\Policies\ApplicationPolicy;
 use App\Services\Providers\LogSmsGateway;
+use App\Services\Providers\QyverixSmsGateway;
 use App\Services\Providers\MockBankVerificationProvider;
 use App\Services\Providers\MockCraProvider;
 use App\Services\Providers\MockIdentityProvider;
@@ -33,7 +34,7 @@ class AppServiceProvider extends ServiceProvider
         PaymentGatewayInterface::class => ['config' => 'pensionsetu.providers.payment', 'drivers' => ['mock' => MockPaymentGateway::class]],
         CraProviderInterface::class => ['config' => 'pensionsetu.providers.cra', 'drivers' => ['mock' => MockCraProvider::class]],
         IdentityProviderInterface::class => ['config' => 'pensionsetu.providers.identity', 'drivers' => ['mock' => MockIdentityProvider::class]],
-        SmsGatewayInterface::class => ['config' => 'pensionsetu.sms.driver', 'drivers' => ['log' => LogSmsGateway::class]],
+        SmsGatewayInterface::class => ['config' => 'pensionsetu.sms.driver', 'drivers' => ['log' => LogSmsGateway::class, 'qyverix' => QyverixSmsGateway::class]],
     ];
 
     public function register(): void

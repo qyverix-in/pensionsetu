@@ -24,6 +24,8 @@ class PublicController extends Controller
             'lifecycle_funds' => collect(config('pensionsetu.lifecycle_funds', []))->map(fn ($name, $code) => ['code' => $code, 'name' => $name])->values(),
             'min_contribution' => (int) config('pensionsetu.min_contribution', 500),
             'profile_completion_days' => (int) config('pensionsetu.profile_completion_days', 365),
+            // Sign in with an SMS code only when SMS really goes out (the log driver sends nothing).
+            'sms_sign_in' => config('pensionsetu.sms.driver') !== 'log' || !app()->environment('production'),
             // Verification services that are simulated in this deployment; the UI labels them.
             'simulated_providers' => array_keys(array_filter(
                 array_intersect_key(config('pensionsetu.providers', []), array_flip(['identity', 'bank', 'payment', 'cra'])),

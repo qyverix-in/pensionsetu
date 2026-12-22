@@ -35,6 +35,7 @@ export interface PublicConfig {
   disclaimer: string;
   profile_completion_days: number;
   simulated_providers: string[];
+  sms_sign_in?: boolean;
 }
 
 export interface AccessibilitySettings {

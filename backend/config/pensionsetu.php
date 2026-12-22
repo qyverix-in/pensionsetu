@@ -67,8 +67,14 @@ return [
     'min_contribution' => (int) env('PENSIONSETU_MIN_CONTRIBUTION', 500),
 
     'sms' => [
+        // log: writes a masked record only (no SMS). qyverix: the Qyverix SMS Gateway.
         'driver' => env('PENSIONSETU_SMS_DRIVER', 'log'),
         'log_channel' => env('PENSIONSETU_SMS_LOG_CHANNEL', 'stack'),
+        'qyverix' => [
+            'url' => env('SMS_GATEWAY_URL', 'https://sms.qyverix.in/api/v1'),
+            'key' => env('SMS_GATEWAY_KEY'),
+            'timeout' => (int) env('SMS_GATEWAY_TIMEOUT', 8),
+        ],
     ],
 
     'notifications' => [

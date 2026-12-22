@@ -150,7 +150,7 @@ class AuthController extends Controller
             ->whereNull('verified_at')
             ->update(['expires_at' => now()]);
 
-        OtpVerification::create([
+        $otp = OtpVerification::create([
             'user_id' => $user?->id,
             'identifier_hash' => $hash,
             'purpose' => $purpose,
@@ -161,13 +161,26 @@ class AuthController extends Controller
         // Deliver even for unknown numbers when auto-registration is on; otherwise stay silent
         // (the response is identical either way to avoid account enumeration).
         if ($user || config('pensionsetu.auth.otp_auto_register', true)) {
-            $sms->send($data['mobile'], "{$code} is your PensionSetu verification code. It expires in 5 minutes. Never share it.", ['template' => 'otp_' . $purpose]);
+            $sent = $sms->send(
+                $data['mobile'],
+                "{$code} is your PensionSetu sign-in code. It is valid for 5 minutes. Do not share it with anyone.",
+                ['template' => 'signin_code', 'priority' => 1, 'idempotency_key' => 'pensionsetu-signin-' . $otp->id],
+            );
+            if (!$sent) {
+                // Nothing will arrive: retire the code and tell the citizen now instead of letting them wait.
+                $otp->update(['expires_at' => now()]);
+                AuditLogger::log('otp_delivery_failed', $user, 'auth', null, ['purpose' => $purpose], $request);
+                return response()->json([
+                    'message' => 'We could not send a sign-in code right now. Please sign in with your email and password, or try again in a few minutes.',
+                    'code' => 'sms_unavailable',
+                ], 503);
+            }
         }
 
         AuditLogger::log('otp_requested', $user, 'auth', null, ['purpose' => $purpose], $request);
 
         $payload = [
-            'message' => 'If this number can receive codes, a 6-digit OTP has been sent (expires in 5 minutes).',
+            'message' => 'If this number can receive codes, a 6-digit sign-in code has been sent by SMS (valid for 5 minutes).',
             'expires_in_seconds' => 300,
             'resend_after_seconds' => $cooldown,
         ];
@@ -192,13 +205,13 @@ class AuthController extends Controller
             ->first();
 
         if (!$otp || $otp->attempts >= 5) {
-            return response()->json(['message' => 'OTP expired or too many attempts. Request a new code.'], 422);
+            return response()->json(['message' => 'This sign-in code has expired or was tried too many times. Ask for a new code.'], 422);
         }
 
         $otp->increment('attempts');
 
         if (!Hash::check($data['code'], $otp->code_hash)) {
-            return response()->json(['message' => 'Invalid OTP code.'], 422);
+            return response()->json(['message' => 'That sign-in code is not correct. Check the SMS and try again.'], 422);
         }
 
         $otp->update(['verified_at' => now()]);
