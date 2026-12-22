@@ -7,6 +7,7 @@ import { AppShell } from '@/components/AppShell';
 import { Button, Card, CardHeader, CardTitle, CardContent, ToggleSwitch, Label } from '@/components/ui/primitives';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AccountSecurityCard } from '@/components/AccountSecurityCard';
+import { VoicePicker } from '@/components/VoicePicker';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -113,6 +114,7 @@ export function PreferencesPage() {
                 { key: 'reducedMotion' as const, label: t('a11y.reducedMotion') },
                 { key: 'assistedMode' as const, label: t('a11y.assistedMode') },
                 { key: 'darkMode' as const, label: t('a11y.darkMode') },
+                { key: 'voiceGuidance' as const, label: t('a11yMenu.voice') },
               ].map((item) => (
                 <div key={item.key} className="flex items-center justify-between rounded-xl border border-border px-4 py-3">
                   <span className="text-sm font-semibold">{item.label}</span>
@@ -123,6 +125,12 @@ export function PreferencesPage() {
                   />
                 </div>
               ))}
+            </div>
+
+            <div className="space-y-2 rounded-[6px] border border-border px-4 py-3">
+              <VoicePicker />
+              <p className="text-xs text-muted-foreground">{t('voice.fieldHint')}</p>
+              <p className="text-xs text-muted-foreground">{t('voice.screenReaderHint')}</p>
             </div>
 
             <Button onClick={() => savePrefs.mutate(undefined)} disabled={savePrefs.isPending}>

@@ -174,7 +174,7 @@
     "saving": "चेकपॉइंट सहेजा जा रहा है...",
     "savedAt": "सहेजा गया",
     "readAloud": "निर्देश सुनें",
-    "stopAudio": "रोकें",
+    "stopAudio": "पढ़ना बंद करें",
     "speechSpeed": "ध्वनि गति",
     "voiceUnavailable": "इस ब्राउज़र में हिंदी आवाज़ उपलब्ध नहीं है। लिखित निर्देश दिखाए जा रहे हैं।",
     "assistedBadge": "सहायक नामांकन मोड",
@@ -281,7 +281,11 @@
       "contributionAmount": "प्रारंभिक अंशदान (₹)",
       "frequency": "अंशदान आवृत्ति",
       "illustrativeNote": "NPS रिटर्न बाज़ार से जुड़े हैं और गारंटीड नहीं हैं। PensionSetu निवेश सलाह नहीं देता।"
-    }
+    },
+    "stepHeading": "चरण {{n}}: {{title}}",
+    "stepOf": "{{total}} में से चरण {{n}}",
+    "stepShort": "चरण {{n}}",
+    "openStep": "चरण {{n}} खोलें"
   },
   "validation": {
     "fixTitle": "जमा करने से पहले सुधारें",
@@ -1098,5 +1102,41 @@
   "footer": {
     "explore": "देखें",
     "safeguards": "आपका डेटा"
+  },
+  "voice": {
+    "pause": "ज़रा रुकें",
+    "resume": "जारी रखें",
+    "part": "{{total}} में से भाग {{n}}",
+    "title": "आवाज़",
+    "choose": "{{lang}} के लिए आवाज़",
+    "auto": "सबसे अच्छी उपलब्ध आवाज़ (अपने-आप)",
+    "natural": "स्वाभाविक",
+    "online": "इंटरनेट ज़रूरी",
+    "test": "आवाज़ जाँचें",
+    "sample": "नमस्ते। आपके पेंशन फ़ॉर्म का हर चरण धीरे और साफ़ पढ़कर सुनाया जाएगा।",
+    "none": "इस डिवाइस में अभी {{lang}} आवाज़ नहीं है, इसलिए पाठ नीचे दिखाया गया है।",
+    "howto": {
+      "android": "{{lang}} सुनने के लिए: फ़ोन की Settings खोलें, “Text-to-speech” खोजें, Google Speech Services चुनें, Install voice data दबाएँ और {{lang}} (India) डाउनलोड करें।",
+      "ios": "{{lang}} सुनने के लिए: Settings → Accessibility → Spoken Content → Voices खोलें और {{lang}} आवाज़ हो तो डाउनलोड करें।",
+      "windows": "{{lang}} सुनने के लिए: यह पेज Microsoft Edge में खोलें। उसमें स्वाभाविक {{lang}} आवाज़ें हैं।",
+      "mac": "{{lang}} सुनने के लिए: System Settings → Accessibility → Spoken Content → System voice → Manage voices खोलकर {{lang}} आवाज़ जोड़ें, या यह पेज Microsoft Edge में खोलें।",
+      "other": "{{lang}} सुनने के लिए: यह पेज Android फ़ोन पर Google Chrome में, या कंप्यूटर पर Microsoft Edge में खोलें।"
+    },
+    "betterVoice": "और स्वाभाविक आवाज़ के लिए कंप्यूटर पर Microsoft Edge में PensionSetu खोलें, या Android पर Google Speech Services की आवाज़ें इंस्टॉल करें।",
+    "screenReaderHint": "TalkBack, VoiceOver या NVDA इस्तेमाल करते हैं? वॉइस गाइडेंस बंद रखें। आपका स्क्रीन रीडर पहले से हर स्क्रीन पढ़ता है; दो आवाज़ें एक साथ बोलेंगी।",
+    "fieldHint": "वॉइस गाइडेंस चालू हो तो किसी भी सवाल को छूने पर वह सुनाई देगा। आप जो टाइप करते हैं, वह कभी पढ़कर नहीं सुनाया जाता।",
+    "stepAnnounce": "{{total}} में से चरण {{n}}: {{title}}",
+    "pageAnnounce": "{{title}}",
+    "langName": {
+      "en": "अंग्रेज़ी",
+      "te": "तेलुगु",
+      "hi": "हिन्दी"
+    },
+    "required": "ज़रूरी",
+    "invalid": "सुधार चाहिए",
+    "on": "चालू",
+    "off": "बंद",
+    "selected": "चुना गया",
+    "notSelected": "नहीं चुना"
   }
 }

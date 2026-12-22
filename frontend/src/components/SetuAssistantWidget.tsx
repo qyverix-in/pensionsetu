@@ -5,8 +5,7 @@ import { MessageCircleQuestion, X, Send, ShieldCheck, Volume2 } from 'lucide-rea
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Input } from '@/components/ui/primitives';
 import { askSetuAssistant, type AssistantContext } from '@/services/assistantKb';
-import { speakInstruction } from '@/services/speechService';
-import { useAccessibility } from '@/contexts/AccessibilityContext';
+import { useSpeech } from '@/hooks/useSpeech';
 import type { AppLang } from '@/types';
 
 interface Msg {
@@ -36,7 +35,7 @@ export function SetuAssistantWidget() {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) || 'en') as AppLang;
   const location = useLocation();
-  const { settings } = useAccessibility();
+  const speech = useSpeech();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [context, setContext] = useState<AssistantContext | null>(null);
@@ -128,7 +127,8 @@ export function SetuAssistantWidget() {
                 <button
                   type="button"
                   aria-label={t('assistant.readAloud')}
-                  onClick={() => speakInstruction(lastBot.text, lang, settings.speechRate)}
+                  onClick={() => (speech.active ? speech.stop() : void speech.say(lastBot.text))}
+                  aria-pressed={speech.active}
                   className="ml-auto mr-1 rounded-lg p-1.5 hover:bg-white/10"
                 >
                   <Volume2 className="h-4 w-4" />
@@ -144,7 +144,7 @@ export function SetuAssistantWidget() {
               </button>
             </div>
 
-            <div className="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#121110]">
+            <div role="log" aria-live="polite" aria-relevant="additions" aria-label={t('assistant.title')} className="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#121110]">
               {messages.map((m) => (
                 <div
                   key={m.id}

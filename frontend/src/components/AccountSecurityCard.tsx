@@ -112,7 +112,7 @@ export function AccountSecurityCard() {
             </div>
             {pwMsg && (
               <div role={pwMsg.ok ? 'status' : 'alert'} className={pwMsg.ok ? 'text-xs font-semibold text-emerald-700' : ''}>
-                {pwMsg.ok ? pwMsg.text : <FieldError message={pwMsg.text} />}
+                {pwMsg.ok ? pwMsg.text : <FieldError htmlFor="cp-confirm" message={pwMsg.text} />}
               </div>
             )}
             <Button type="submit" disabled={pwBusy || !pw.current || !pw.next}>
@@ -147,7 +147,7 @@ export function AccountSecurityCard() {
                 </div>
               )}
             </div>
-            <FieldError message={deleteErr} />
+            <FieldError htmlFor="del-password" message={deleteErr} />
             <Button
               type="button"
               variant="danger"

@@ -154,7 +154,7 @@ export function CitizenDashboardPage() {
                 <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{t('dashboard.progress')}</p>
                 <div className="flex items-baseline justify-between">
                   <span className="text-3xl font-extrabold text-teal-deep dark:text-white">{app.readiness_score}%</span>
-                  <span className="text-xs font-semibold text-teal-primary dark:text-mint">Step {app.current_step}/10</span>
+                  <span className="text-xs font-semibold text-teal-primary dark:text-mint">{t('wizard.stepOf', { n: app.current_step, total: 10 })}</span>
                 </div>
                 <ProgressBar value={app.readiness_score} label={t('dashboard.progress')} />
                 <p className="text-[11px] text-muted-foreground leading-snug">{t('dashboard.readinessNote')}</p>

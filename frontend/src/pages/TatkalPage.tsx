@@ -355,7 +355,7 @@ export function TatkalPage() {
               <div>
                 <Label htmlFor="tk-amt">{t('tatkal.pay.amount', { min: minContribution })}</Label>
                 <Input id="tk-amt" type="number" inputMode="numeric" min={minContribution} step={100} value={amount} onChange={(e) => setAmount(Number(e.target.value))} className="h-12 text-lg" />
-                <FieldError message={amount < minContribution ? t('tatkal.pay.min', { min: minContribution }) : null} />
+                <FieldError htmlFor="tk-amt" message={amount < minContribution ? t('tatkal.pay.min', { min: minContribution }) : null} />
               </div>
               <div>
                 <Label htmlFor="tk-method">{t('tatkal.pay.method')}</Label>

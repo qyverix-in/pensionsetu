@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { announce, focusHeading } from '@/lib/announce';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -466,6 +467,19 @@ export function OnboardingWizardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, profile, permAddr, corrAddr, sameAddr, bank, nominee, guardian, app?.uuid, isLocked]);
 
+  // Screen readers: a new step is like a new page. Say which step it is and start reading there.
+  const stepHeadingRef = useRef<HTMLHeadingElement>(null);
+  const shownStep = useRef<number | null>(null);
+  useEffect(() => {
+    if (!app) return;
+    if (shownStep.current !== null && shownStep.current !== step) {
+      announce(t('voice.stepAnnounce', { n: step, total: 10, title: t(`wizard.steps.${step}`) }));
+      window.scrollTo({ top: 0 });
+      focusHeading(stepHeadingRef.current);
+    }
+    shownStep.current = step;
+  }, [step, app, t]);
+
   const goNext = async () => {
     if (!isLocked) await saveStep(step, true);
     if (step < 10) setStep((s) => s + 1);
@@ -664,8 +678,8 @@ export function OnboardingWizardPage() {
                 {t('wizard.readinessLabel')}: <strong className="text-teal-deep dark:text-mint">{app.readiness_score}/100</strong>
               </span>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight mt-1">
-              Step {step}: {t(`wizard.steps.${step}`)}
+            <h1 ref={stepHeadingRef} className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight mt-1">
+              {t('wizard.stepHeading', { n: step, title: t(`wizard.steps.${step}`) })}
             </h1>
             <p className="text-sm text-muted-foreground mt-0.5">{t(`wizard.stepDesc.${step}`)}</p>
           </div>

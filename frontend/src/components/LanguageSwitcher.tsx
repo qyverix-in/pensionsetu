@@ -18,7 +18,7 @@ export function LanguageSwitcher({
   onSelect?: (lang: AppLang) => void;
   className?: string;
 }) {
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const current = (i18n.language?.slice(0, 2) || 'en') as AppLang;
 
   const choose = (code: AppLang) => {
@@ -29,7 +29,7 @@ export function LanguageSwitcher({
   return (
     <div
       role="group"
-      aria-label="Language selection"
+      aria-label={t('a11y.language')}
       className={cn(
         'inline-flex items-center rounded-xl border border-border bg-paper-sheet p-0.5 dark:bg-[#1B1A18]',
         className,
@@ -43,8 +43,10 @@ export function LanguageSwitcher({
             type="button"
             onClick={() => choose(l.code)}
             aria-pressed={active}
+            lang={l.code}
+            aria-label={compact ? l.label : undefined}
             className={cn(
-              'rounded-lg text-xs font-bold transition-colors touch-target',
+              'rounded-[4px] text-xs font-semibold transition-colors touch-target',
               compact ? 'px-2 py-1 min-h-[34px] min-w-[30px]' : 'px-2.5 py-1.5 min-h-[34px] min-w-[38px]',
               active
                 ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep'

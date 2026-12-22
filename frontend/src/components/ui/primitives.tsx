@@ -160,12 +160,34 @@ export const Badge = ({
   );
 };
 
-export const FieldError = ({ message }: { message?: string | null }) =>
-  message ? (
-    <p role="alert" className="mt-1.5 text-sm font-medium text-[#B8301A] dark:text-[#F4B5A8]">
+/**
+ * A problem with one field. Give `htmlFor` the input's id: the input is then marked invalid
+ * and described by this message, so a screen reader says the problem when the field is reached.
+ */
+export const FieldError = ({ message, htmlFor }: { message?: string | null; htmlFor?: string }) => {
+  const errorId = htmlFor ? `${htmlFor}-error` : undefined;
+  React.useEffect(() => {
+    if (!htmlFor || !message) return;
+    const input = document.getElementById(htmlFor);
+    if (!input || !errorId) return;
+    const before = input.getAttribute('aria-describedby');
+    const ids = new Set((before ?? '').split(/\s+/).filter(Boolean));
+    ids.add(errorId);
+    input.setAttribute('aria-describedby', Array.from(ids).join(' '));
+    input.setAttribute('aria-invalid', 'true');
+    return () => {
+      input.removeAttribute('aria-invalid');
+      const rest = (input.getAttribute('aria-describedby') ?? '').split(/\s+/).filter((id) => id && id !== errorId);
+      if (rest.length) input.setAttribute('aria-describedby', rest.join(' '));
+      else input.removeAttribute('aria-describedby');
+    };
+  }, [htmlFor, errorId, message]);
+  return message ? (
+    <p id={errorId} role="alert" className="mt-1.5 text-sm font-medium text-[#B8301A] dark:text-[#F4B5A8]">
       {message}
     </p>
   ) : null;
+};
 
 export const Skeleton = ({ className }: { className?: string }) => (
   <div aria-hidden="true" className={cn('skeleton', className)} />

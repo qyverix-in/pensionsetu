@@ -281,7 +281,11 @@
       "contributionAmount": "మొదటి చందా (₹)",
       "frequency": "చెల్లింపు వ్యవధి",
       "illustrativeNote": "NPS రాబడులు మార్కెట్ ఆధారితం, హామీ లేదు. PensionSetu పెట్టుబడి సలహా ఇవ్వదు."
-    }
+    },
+    "stepHeading": "దశ {{n}}: {{title}}",
+    "stepOf": "{{total}}లో {{n}}వ దశ",
+    "stepShort": "దశ {{n}}",
+    "openStep": "దశ {{n}} తెరవండి"
   },
   "validation": {
     "fixTitle": "సమర్పించే ముందు సరిదిద్దండి",
@@ -1098,5 +1102,41 @@
   "footer": {
     "explore": "చూడండి",
     "safeguards": "మీ డేటా"
+  },
+  "voice": {
+    "pause": "కాసేపు ఆపు",
+    "resume": "కొనసాగించు",
+    "part": "{{total}}లో {{n}}వ భాగం",
+    "title": "గొంతు",
+    "choose": "{{lang}} కోసం గొంతు",
+    "auto": "అందుబాటులో ఉన్న ఉత్తమ గొంతు (స్వయంచాలకం)",
+    "natural": "సహజమైనది",
+    "online": "ఇంటర్నెట్ అవసరం",
+    "test": "గొంతు పరీక్షించండి",
+    "sample": "నమస్కారం. మీ పెన్షన్ ఫారం ప్రతి దశను నెమ్మదిగా, స్పష్టంగా చదివి వినిపిస్తాను.",
+    "none": "ఈ పరికరంలో ఇంకా {{lang}} గొంతు లేదు, అందుకే పాఠ్యం కింద చూపిస్తున్నాం.",
+    "howto": {
+      "android": "{{lang}} వినడానికి: ఫోన్ సెట్టింగ్స్ తెరిచి “Text-to-speech” అని వెతకండి, Google Speech Services ఎంచుకుని, Install voice data నొక్కి {{lang}} (India) డౌన్‌లోడ్ చేయండి.",
+      "ios": "{{lang}} వినడానికి: Settings → Accessibility → Spoken Content → Voices తెరిచి, {{lang}} గొంతు ఉంటే డౌన్‌లోడ్ చేయండి.",
+      "windows": "{{lang}} వినడానికి: ఈ పేజీని Microsoft Edge లో తెరవండి. అందులో సహజమైన {{lang}} గొంతులు ఉన్నాయి.",
+      "mac": "{{lang}} వినడానికి: System Settings → Accessibility → Spoken Content → System voice → Manage voices తెరిచి {{lang}} గొంతు జోడించండి, లేదా ఈ పేజీని Microsoft Edge లో తెరవండి.",
+      "other": "{{lang}} వినడానికి: ఈ పేజీని Android ఫోన్‌లో Google Chrome లో, లేదా కంప్యూటర్‌లో Microsoft Edge లో తెరవండి."
+    },
+    "betterVoice": "మరింత సహజమైన గొంతు కోసం కంప్యూటర్‌లో Microsoft Edge లో PensionSetu తెరవండి, లేదా Androidలో Google Speech Services గొంతులు ఇన్‌స్టాల్ చేయండి.",
+    "screenReaderHint": "TalkBack, VoiceOver లేదా NVDA వాడుతున్నారా? వాయిస్ గైడెన్స్ ఆఫ్‌లో ఉంచండి. మీ స్క్రీన్ రీడర్ ఇప్పటికే ప్రతి స్క్రీన్ చదువుతుంది; రెండు గొంతులు ఒకేసారి మాట్లాడతాయి.",
+    "fieldHint": "వాయిస్ గైడెన్స్ ఆన్‌లో ఉంటే, ఏ ప్రశ్న నొక్కినా వినిపిస్తుంది. మీరు టైప్ చేసింది ఎప్పుడూ బిగ్గరగా చదవబడదు.",
+    "stepAnnounce": "{{total}}లో {{n}}వ దశ: {{title}}",
+    "pageAnnounce": "{{title}}",
+    "langName": {
+      "en": "ఇంగ్లీష్",
+      "te": "తెలుగు",
+      "hi": "హిందీ"
+    },
+    "required": "తప్పనిసరి",
+    "invalid": "సరిచేయాలి",
+    "on": "ఆన్",
+    "off": "ఆఫ్",
+    "selected": "ఎంచుకున్నారు",
+    "notSelected": "ఎంచుకోలేదు"
   }
 }

@@ -313,7 +313,7 @@ export function StartJourneyPage() {
                 className="h-12 text-lg tracking-widest"
               />
               <p id="ex-pran-hint" className="mt-1 text-sm text-muted-foreground">{t('start.existing.pranHint')}</p>
-              <FieldError message={fieldErrors.existing_pran} />
+              <FieldError htmlFor="ex-pran" message={fieldErrors.existing_pran} />
             </div>
             <div>
               <Label htmlFor="ex-date">{t('start.existing.dateLabel')}</Label>
@@ -327,7 +327,7 @@ export function StartJourneyPage() {
                 className="h-12 text-lg"
               />
               <p className="mt-1 text-sm text-muted-foreground">{t('start.existing.dateHint')}</p>
-              <FieldError message={fieldErrors.pran_generated_on} />
+              <FieldError htmlFor="ex-date" message={fieldErrors.pran_generated_on} />
             </div>
             <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
               {t('start.existing.why')}

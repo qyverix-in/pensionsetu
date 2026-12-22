@@ -47,6 +47,8 @@ export interface AccessibilitySettings {
   darkMode: boolean;
   /** Read each screen's main instruction aloud automatically. */
   voiceGuidance: boolean;
+  /** Chosen device voice per language (voiceURI); missing = best available. */
+  voices?: Partial<Record<AppLang, string>>;
 }
 
 export interface User {

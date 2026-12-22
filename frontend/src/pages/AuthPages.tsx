@@ -147,7 +147,7 @@ export function LoginPage() {
               <div>
                 <Label htmlFor="login-email">{t('auth.email')}</Label>
                 <Input id="login-email" type="email" autoComplete="email" {...form.register('email')} />
-                <FieldError message={form.formState.errors.email?.message} />
+                <FieldError htmlFor="login-email" message={form.formState.errors.email?.message} />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1.5">
@@ -157,7 +157,7 @@ export function LoginPage() {
                   </Link>
                 </div>
                 <Input id="login-password" type="password" autoComplete="current-password" {...form.register('password')} />
-                <FieldError message={form.formState.errors.password?.message} />
+                <FieldError htmlFor="login-password" message={form.formState.errors.password?.message} />
               </div>
               <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
                 {form.formState.isSubmitting ? t('app.loading') : t('nav.login')}
@@ -296,27 +296,27 @@ export function RegisterPage() {
             <div>
               <Label htmlFor="reg-name">{t('auth.fullName')}</Label>
               <Input id="reg-name" {...form.register('name')} />
-              <FieldError message={form.formState.errors.name?.message} />
+              <FieldError htmlFor="reg-name" message={form.formState.errors.name?.message} />
             </div>
             <div>
               <Label htmlFor="reg-email">{t('auth.email')}</Label>
               <Input id="reg-email" type="email" {...form.register('email')} />
-              <FieldError message={form.formState.errors.email?.message} />
+              <FieldError htmlFor="reg-email" message={form.formState.errors.email?.message} />
             </div>
             <div>
               <Label htmlFor="reg-mobile">{t('auth.mobile')}</Label>
               <Input id="reg-mobile" type="tel" placeholder="9800000010" {...form.register('mobile')} />
-              <FieldError message={form.formState.errors.mobile?.message} />
+              <FieldError htmlFor="reg-mobile" message={form.formState.errors.mobile?.message} />
             </div>
             <div>
               <Label htmlFor="reg-pass">{t('auth.password')}</Label>
               <Input id="reg-pass" type="password" {...form.register('password')} />
-              <FieldError message={form.formState.errors.password?.message} />
+              <FieldError htmlFor="reg-pass" message={form.formState.errors.password?.message} />
             </div>
             <div>
               <Label htmlFor="reg-pass2">{t('auth.confirmPassword')}</Label>
               <Input id="reg-pass2" type="password" {...form.register('password_confirmation')} />
-              <FieldError message={form.formState.errors.password_confirmation?.message} />
+              <FieldError htmlFor="reg-pass2" message={form.formState.errors.password_confirmation?.message} />
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={form.formState.isSubmitting}>
               {form.formState.isSubmitting ? t('app.loading') : t('nav.register')}
@@ -464,7 +464,7 @@ export function ResetPasswordPage() {
                 <Label htmlFor="rp-confirm">{t('auth.confirmPassword')}</Label>
                 <Input id="rp-confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
               </div>
-              <FieldError message={error} />
+              <FieldError htmlFor="rp-confirm" message={error} />
               <Button type="submit" size="lg" className="w-full" disabled={busy}>
                 {busy ? t('app.loading') : t('auth.resetSubmit')}
               </Button>

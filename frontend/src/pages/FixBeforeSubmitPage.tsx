@@ -136,7 +136,7 @@ export function FixBeforeSubmitPage() {
                             {t(`validation.${item.severity}`)}
                           </span>
                           <span className="text-[11px] font-mono text-muted-foreground">{item.rule_code}</span>
-                          <Badge variant="neutral">Step {item.step_number}</Badge>
+                          <Badge variant="neutral">{t('wizard.stepShort', { n: item.step_number })}</Badge>
                         </div>
 
                         <p className="text-sm sm:text-base font-bold text-teal-deep dark:text-white leading-snug">

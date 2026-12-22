@@ -281,7 +281,11 @@
       "contributionAmount": "Initial contribution (₹)",
       "frequency": "Contribution Frequency",
       "illustrativeNote": "NPS returns are market-linked and not guaranteed. PensionSetu does not provide investment advice."
-    }
+    },
+    "stepHeading": "Step {{n}}: {{title}}",
+    "stepOf": "Step {{n}} of {{total}}",
+    "stepShort": "Step {{n}}",
+    "openStep": "Open step {{n}}"
   },
   "validation": {
     "fixTitle": "Fix Before Submitting",
@@ -1098,5 +1102,41 @@
   "footer": {
     "explore": "Explore",
     "safeguards": "Your data"
+  },
+  "voice": {
+    "pause": "Pause",
+    "resume": "Resume",
+    "part": "Part {{n}} of {{total}}",
+    "title": "Voice",
+    "choose": "Voice for {{lang}}",
+    "auto": "Best available voice (automatic)",
+    "natural": "natural",
+    "online": "needs internet",
+    "test": "Test voice",
+    "sample": "Hello. I will read each step of your pension form aloud, slowly and clearly.",
+    "none": "This device has no {{lang}} voice yet, so the text is shown below instead.",
+    "howto": {
+      "android": "To hear {{lang}}: open your phone's Settings, search for “Text-to-speech”, choose Google Speech Services, tap Install voice data and download {{lang}} (India).",
+      "ios": "To hear {{lang}}: open Settings → Accessibility → Spoken Content → Voices and download a {{lang}} voice if one is listed.",
+      "windows": "To hear {{lang}}: open this page in Microsoft Edge. It has natural {{lang}} voices.",
+      "mac": "To hear {{lang}}: open System Settings → Accessibility → Spoken Content → System voice → Manage voices and add a {{lang}} voice, or open this page in Microsoft Edge.",
+      "other": "To hear {{lang}}: open this page in Google Chrome on an Android phone, or in Microsoft Edge on a computer."
+    },
+    "betterVoice": "For a more natural voice, open PensionSetu in Microsoft Edge on a computer, or install Google Speech Services voices on Android.",
+    "screenReaderHint": "Using TalkBack, VoiceOver or NVDA? Leave voice guidance off. Your screen reader already reads every screen, and two voices would talk over each other.",
+    "fieldHint": "With voice guidance on, tap any question to hear it. What you type is never read aloud.",
+    "stepAnnounce": "Step {{n}} of {{total}}: {{title}}",
+    "pageAnnounce": "{{title}}",
+    "langName": {
+      "en": "English",
+      "te": "Telugu",
+      "hi": "Hindi"
+    },
+    "required": "required",
+    "invalid": "needs a fix",
+    "on": "on",
+    "off": "off",
+    "selected": "selected",
+    "notSelected": "not selected"
   }
 }

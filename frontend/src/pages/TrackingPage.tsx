@@ -184,7 +184,7 @@ export function TrackingPage() {
                         <p className="font-semibold text-ink dark:text-white">{cr.message}</p>
                         {cr.step_number && (
                           <Link to={`/onboarding/${app.uuid}?step=${cr.step_number}`} className="text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm font-bold inline-block mt-1">
-                            Open Step {cr.step_number} →
+                            {t('wizard.openStep', { n: cr.step_number })}
                           </Link>
                         )}
                       </div>

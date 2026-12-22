@@ -78,6 +78,9 @@
     outline-offset: 2px;
   }
 
+  /* Headings focused after a page or step change: no ring, the reader already says where it is. */
+  h1[tabindex='-1']:focus, h2[tabindex='-1']:focus { outline: none; }
+
   ::selection { background: #F4D9D3; color: #121110; }
 }
 
