@@ -234,7 +234,7 @@ export function ProfileCompletenessPage() {
 
             {/* One primary action */}
             {withOfficer ? null : r.can_complete ? (
-              <Button variant="primary" size="lg" className="h-14 w-full text-lg" disabled={complete.isPending} onClick={() => complete.mutate()}>
+              <Button variant="primary" size="lg" className="h-14 w-full text-lg" disabled={complete.isPending} onClick={() => complete.mutate()} data-voice-confirm>
                 {complete.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5" aria-hidden="true" />}
                 {t('profileCheck.submit')}
               </Button>

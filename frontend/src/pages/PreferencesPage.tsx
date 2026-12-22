@@ -8,6 +8,7 @@ import { Button, Card, CardHeader, CardTitle, CardContent, ToggleSwitch, Label }
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AccountSecurityCard } from '@/components/AccountSecurityCard';
 import { VoicePicker } from '@/components/VoicePicker';
+import { isVoiceInputSupported } from '@/services/speechService';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -132,6 +133,21 @@ export function PreferencesPage() {
               <p className="text-xs text-muted-foreground">{t('voice.fieldHint')}</p>
               <p className="text-xs text-muted-foreground">{t('voice.screenReaderHint')}</p>
             </div>
+
+            {isVoiceInputSupported() && (
+              <div className="space-y-2 rounded-[6px] border border-border px-4 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm font-semibold">{t('voiceNav.toggle')}</span>
+                  <ToggleSwitch
+                    label={t('voiceNav.toggle')}
+                    checked={settings.voiceCommands !== false}
+                    onChange={(next) => update({ voiceCommands: next })}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">{t('voiceNav.toggleHint')}</p>
+                <p className="text-xs text-muted-foreground">{t('voiceNav.privacy')}</p>
+              </div>
+            )}
 
             <Button onClick={() => savePrefs.mutate(undefined)} disabled={savePrefs.isPending}>
               {t('app.save')}

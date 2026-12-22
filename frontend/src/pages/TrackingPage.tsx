@@ -85,7 +85,7 @@ export function TrackingPage() {
               <Button size="sm" variant="outline" onClick={() => setConfirmWithdraw(false)} disabled={withdraw.isPending}>
                 {t('app.cancel', { defaultValue: 'Cancel' })}
               </Button>
-              <Button size="sm" variant="danger" onClick={() => withdraw.mutate()} disabled={withdraw.isPending}>
+              <Button size="sm" variant="danger" onClick={() => withdraw.mutate()} data-voice-confirm disabled={withdraw.isPending}>
                 {withdraw.isPending ? t('app.loading') : t('submission.withdraw')}
               </Button>
             </div>

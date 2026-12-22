@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Input } from '@/components/ui/primitives';
 import { askSetuAssistant, type AssistantContext } from '@/services/assistantKb';
 import { useSpeech } from '@/hooks/useSpeech';
+import { VoiceNavigator } from '@/components/VoiceNavigator';
 import type { AppLang } from '@/types';
 
 interface Msg {
@@ -195,6 +196,8 @@ export function SetuAssistantWidget() {
         )}
       </AnimatePresence>
 
+      <div className="flex items-center justify-end gap-2.5">
+      <VoiceNavigator />
       <Button
         type="button"
         variant="primary"
@@ -207,6 +210,7 @@ export function SetuAssistantWidget() {
         <MessageCircleQuestion className="h-5 w-5" aria-hidden="true" />
         <span className="hidden sm:inline">{t('assistant.title')}</span>
       </Button>
+      </div>
     </div>
   );
 }

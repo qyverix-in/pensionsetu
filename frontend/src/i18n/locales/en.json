@@ -411,7 +411,11 @@
     "highContrast": "High Contrast Mode",
     "reducedMotion": "Reduce Motion",
     "assistedMode": "Assisted Onboarding Mode",
-    "darkMode": "Dark Theme"
+    "darkMode": "Dark Theme",
+    "homeLink": "PensionSetu home",
+    "mainNav": "Main navigation",
+    "mobileNav": "Quick navigation",
+    "publicNav": "Site navigation"
   },
   "security": {
     "title": "Account security & privacy",
@@ -1145,5 +1149,35 @@
     "male": "male",
     "serverNotThisLanguage": "The PensionSetu voice does not speak {{lang}} yet, so a voice on this device reads instead.",
     "teluguCredit": "Telugu voices Padmavathi and Venkatesh: Piper, trained by PravalX on AI4Bharat IndicVoices-R (CC BY 4.0)."
+  },
+  "voiceNav": {
+    "title": "Voice commands",
+    "button": "Speak a command",
+    "stopListening": "Stop listening",
+    "listening": "Listening…",
+    "hint": "Say a button's name, or “what can I say”.",
+    "intro": "Hello. Say what you want, for example the name of a button. To hear your choices, say “what can I say”. Speak now.",
+    "optionsIntro": "Here are your choices.",
+    "optionItem": "{{n}}, {{label}}",
+    "optionsOutro": "Say a number.",
+    "didYouMean": "Did you mean one of these?",
+    "confirm": "Do you want to press “{{label}}”? Say yes or no.",
+    "opening": "Pressing {{label}}.",
+    "cancelled": "Cancelled. Nothing was changed.",
+    "field": "You are in {{label}}. Type your answer, or use the microphone on your keyboard.",
+    "youAreOn": "You are on: {{title}}.",
+    "nothingHere": "There is nothing to press on this screen.",
+    "noMatch": "I could not find “{{said}}” on this screen.",
+    "goingBack": "Going back.",
+    "movedDown": "Moved down.",
+    "movedUp": "Moved up.",
+    "languageChanged": "Now in English.",
+    "micBlocked": "The microphone is blocked. Allow the microphone for this site in your browser, then tap it again.",
+    "network": "Voice commands need the internet. Check your connection and try again.",
+    "noSpeech": "I did not hear anything. Tap the microphone and speak.",
+    "didNotHear": "Something went wrong while listening. Tap the microphone and try again.",
+    "toggle": "Voice commands (microphone button)",
+    "toggleHint": "Tap the red microphone and say a button's name to press it, or say “what can I say”.",
+    "privacy": "Your browser turns your voice into text (in Chrome, Google does this). Use it for commands, not personal details."
   }
 }

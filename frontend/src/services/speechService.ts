@@ -524,28 +524,49 @@ export function devicePlatform(): 'android' | 'ios' | 'windows' | 'mac' | 'other
   return 'other';
 }
 
-// ---------------------------------------------------------------- voice input (unchanged)
+// ---------------------------------------------------------------- listening (voice commands)
 
 export function isVoiceInputSupported(): boolean {
-  if (typeof window === 'undefined') return false;
+  if (typeof window === 'undefined' || !window.isSecureContext) return false;
   const w = window as unknown as Record<string, unknown>;
   return Boolean(w.SpeechRecognition || w.webkitSpeechRecognition);
 }
 
-type Recognizer = {
+export type ListenError = 'no-speech' | 'not-allowed' | 'network' | 'aborted' | 'other';
+
+interface RecognitionAlternative {
+  transcript: string;
+}
+interface RecognitionResult {
+  isFinal: boolean;
+  length: number;
+  [index: number]: RecognitionAlternative;
+}
+interface Recognizer {
   lang: string;
   interimResults: boolean;
   maxAlternatives: number;
-  onresult: (e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void;
-  onerror: (e: { error: string }) => void;
+  continuous: boolean;
+  onresult: ((e: { resultIndex: number; results: ArrayLike<RecognitionResult> }) => void) | null;
+  onerror: ((e: { error: string }) => void) | null;
+  onend: (() => void) | null;
   start: () => void;
-  stop: () => void;
-};
+  abort: () => void;
+}
 
-export function startVoiceInput(
+/**
+ * Listen for one thing said in this language. `onFinal` gets up to three guesses, best
+ * first; `onDone` always fires last. The browser does the recognising (in Chrome, Google's
+ * servers do): use it for commands, never for personal details.
+ */
+export function listen(
   lang: AppLang,
-  onResult: (transcript: string) => void,
-  onError?: (err: string) => void,
+  handlers: {
+    onInterim?: (text: string) => void;
+    onFinal: (alternatives: string[]) => void;
+    onError?: (error: ListenError) => void;
+    onDone?: () => void;
+  },
 ): (() => void) | null {
   if (!isVoiceInputSupported()) return null;
   const w = window as unknown as { SpeechRecognition?: new () => Recognizer; webkitSpeechRecognition?: new () => Recognizer };
@@ -554,13 +575,46 @@ export function startVoiceInput(
 
   const rec = new Ctor();
   rec.lang = LOCALE[lang];
-  rec.interimResults = false;
-  rec.maxAlternatives = 1;
+  rec.interimResults = true;
+  rec.maxAlternatives = 3;
+  rec.continuous = false;
+  let finished = false;
   rec.onresult = (e) => {
-    const text = e.results?.[0]?.[0]?.transcript;
-    if (text) onResult(text);
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const result = e.results[i];
+      if (result.isFinal) {
+        const alts: string[] = [];
+        for (let j = 0; j < result.length; j++) if (result[j]?.transcript) alts.push(result[j].transcript.trim());
+        if (alts.length && !finished) {
+          finished = true;
+          handlers.onFinal(alts);
+        }
+      } else if (result[0]?.transcript) {
+        handlers.onInterim?.(result[0].transcript);
+      }
+    }
   };
-  rec.onerror = (e) => onError?.(e.error);
-  rec.start();
-  return () => rec.stop();
+  rec.onerror = (e) => {
+    const map: Record<string, ListenError> = {
+      'no-speech': 'no-speech',
+      'not-allowed': 'not-allowed',
+      'service-not-allowed': 'not-allowed',
+      network: 'network',
+      aborted: 'aborted',
+    };
+    handlers.onError?.(map[e.error] ?? 'other');
+  };
+  rec.onend = () => handlers.onDone?.();
+  try {
+    rec.start();
+  } catch {
+    return null;
+  }
+  return () => {
+    try {
+      rec.abort();
+    } catch {
+      // already stopped
+    }
+  };
 }

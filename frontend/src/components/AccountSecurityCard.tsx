@@ -152,6 +152,7 @@ export function AccountSecurityCard() {
               type="button"
               variant="danger"
               onClick={() => void deleteAccount()}
+              data-voice-confirm
               disabled={deleteBusy || deleteConfirm !== 'DELETE' || !deletePassword}
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />

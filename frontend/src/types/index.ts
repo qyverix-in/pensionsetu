@@ -49,6 +49,8 @@ export interface AccessibilitySettings {
   voiceGuidance: boolean;
   /** Chosen device voice per language (voiceURI); missing = best available. */
   voices?: Partial<Record<AppLang, string>>;
+  /** Show the microphone for voice commands (on unless turned off). */
+  voiceCommands?: boolean;
 }
 
 export interface User {

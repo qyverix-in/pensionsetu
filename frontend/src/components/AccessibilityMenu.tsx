@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Type, Contrast, Moon, Volume2, X, RotateCcw } from 'lucide-react';
+import { Type, Contrast, Moon, Volume2, X, RotateCcw, Mic } from 'lucide-react';
+import { isVoiceInputSupported } from '@/services/speechService';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { cn } from '@/lib/utils';
 import { VoicePicker } from '@/components/VoicePicker';
@@ -108,6 +109,12 @@ export function AccessibilityMenu({ className, placement = 'down' }: { className
           <Toggle on={settings.voiceGuidance} onClick={() => update({ voiceGuidance: !settings.voiceGuidance })} icon={Volume2} label={t('a11yMenu.voice')} />
           <p className="text-xs text-muted-foreground">{t('a11yMenu.voiceHint')} {t('voice.fieldHint')}</p>
           {settings.voiceGuidance && <VoicePicker compact />}
+          {isVoiceInputSupported() && (
+            <>
+              <Toggle on={settings.voiceCommands !== false} onClick={() => update({ voiceCommands: settings.voiceCommands === false })} icon={Mic} label={t('voiceNav.toggle')} />
+              <p className="text-xs text-muted-foreground">{t('voiceNav.toggleHint')} {t('voiceNav.privacy')}</p>
+            </>
+          )}
           <p className="rounded-[5px] border-l-2 border-ink/30 bg-paper-2/60 px-2.5 py-2 text-xs text-mute dark:border-paper/30 dark:bg-white/5 dark:text-paper/70">{t('voice.screenReaderHint')}</p>
 
           <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 text-xs font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">

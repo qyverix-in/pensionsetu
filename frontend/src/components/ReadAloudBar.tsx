@@ -40,10 +40,10 @@ export function ReadAloudBar({ text, className }: { text: string; className?: st
   const langName = t(`voice.langName.${speech.lang}`);
 
   return (
-    <div className={className}>
+    <div className={className} data-no-voice>
       <div className="flex flex-wrap items-center gap-2 rounded-[6px] border border-ink/10 bg-paper-2/60 px-3 py-2.5 dark:border-paper/10 dark:bg-white/5">
         {!speech.active ? (
-          <Button type="button" size="sm" variant="outline" onClick={start}>
+          <Button type="button" size="sm" variant="outline" onClick={start} data-read-aloud>
             <Volume2 className="h-4 w-4" aria-hidden="true" />
             {t('wizard.readAloud')}
           </Button>

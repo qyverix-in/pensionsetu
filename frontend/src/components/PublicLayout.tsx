@@ -29,11 +29,11 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur-md dark:border-paper/10 dark:bg-ink/90">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-8">
-          <Link to="/" className="min-w-0 shrink" aria-label="PensionSetu home">
+          <Link to="/" className="min-w-0 shrink" aria-label={t('a11y.homeLink')}>
             <BrandMark />
           </Link>
 
-          <nav aria-label="Public navigation" className="hidden md:flex items-center gap-7 text-[0.92rem] text-mute dark:text-paper/70">
+          <nav aria-label={t('a11y.publicNav')} className="hidden md:flex items-center gap-7 text-[0.92rem] text-mute dark:text-paper/70">
             <Link to="/learn" className="transition-colors hover:text-ink dark:hover:text-paper">
               {t('nav.learn')}
             </Link>

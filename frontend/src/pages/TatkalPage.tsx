@@ -372,7 +372,7 @@ export function TatkalPage() {
                 <input type="checkbox" className="mt-1 h-5 w-5" checked={declared} onChange={(e) => setDeclared(e.target.checked)} />
                 <span>{t('tatkal.pay.declaration')}</span>
               </label>
-              <Button variant="primary" size="lg" className="h-14 w-full text-lg" disabled={busy || !declared || amount < minContribution} onClick={() => void activate()}>
+              <Button variant="primary" size="lg" className="h-14 w-full text-lg" disabled={busy || !declared || amount < minContribution} onClick={() => void activate()} data-voice-confirm>
                 {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
                 {t('tatkal.pay.cta', { amount })}
               </Button>

@@ -299,7 +299,7 @@ export function CitizenDashboardPage() {
                               Version {c.consent_version} · {c.granted ? `Granted ${formatDateTime(c.granted_at, i18n.language)}` : `Revoked ${formatDateTime(c.revoked_at, i18n.language)}`}
                             </p>
                           </div>
-                          <Button size="sm" variant={c.granted ? 'outline' : 'secondary'} onClick={() => revokeConsent.mutate(c.id)}>
+                          <Button size="sm" variant={c.granted ? 'outline' : 'secondary'} onClick={() => revokeConsent.mutate(c.id)} data-voice-confirm>
                             {c.granted ? 'Revoke' : 'Re-grant'}
                           </Button>
                         </div>

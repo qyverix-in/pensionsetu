@@ -1388,7 +1388,7 @@ export function OnboardingWizardPage() {
                     </div>
                   ) : null}
 
-                  <Button type="button" size="lg" variant="secondary" className="w-full" onClick={() => void handleSubmitAndPay()} disabled={payBusy || isLocked || blockers.length > 0}>
+                  <Button type="button" size="lg" variant="secondary" className="w-full" onClick={() => void handleSubmitAndPay()} data-voice-confirm disabled={payBusy || isLocked || blockers.length > 0}>
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
                     {payBusy ? 'Processing payment...' : `Pay ₹${pension.contribution_amount} & Submit`}
                   </Button>
