@@ -1,0 +1,42 @@
+# Production Caddy snippet for pensionsetu.qyverix.in
+# Do NOT overwrite an existing server Caddyfile. Include or merge this site block safely.
+
+{$PENSIONSETU_DOMAIN:pensionsetu.qyverix.in} {
+    tls {$PENSIONSETU_TLS_EMAIL:admin@qyverix.in}
+    encode zstd gzip
+
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+        Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'self';"
+        -Server
+    }
+
+    request_body {
+        max_size 10MB
+    }
+
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /sanctum/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /up {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+
+    log {
+        output stdout
+        format json
+    }
+}

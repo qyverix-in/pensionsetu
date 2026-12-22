@@ -1,0 +1,162 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 40 100% 97%;
+    --foreground: 182 50% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 182 50% 14%;
+    --primary: 181 76% 13%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 176 88% 26%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 165 36% 93%;
+    --muted-foreground: 182 20% 34%;
+    --border: 174 28% 84%;
+    --input: 174 28% 80%;
+    --ring: 176 88% 26%;
+    --app-font-scale: 1;
+  }
+
+  .dark {
+    --background: 182 65% 7%;
+    --foreground: 166 38% 95%;
+    --card: 182 52% 11%;
+    --card-foreground: 166 38% 95%;
+    --primary: 163 54% 77%;
+    --primary-foreground: 182 76% 12%;
+    --secondary: 176 72% 35%;
+    --secondary-foreground: 0 0% 100%;
+    --muted: 182 36% 16%;
+    --muted-foreground: 170 22% 72%;
+    --border: 182 32% 22%;
+    --input: 182 32% 26%;
+    --ring: 163 54% 77%;
+  }
+
+  html {
+    font-size: calc(16px * var(--app-font-scale));
+    scroll-behavior: smooth;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans;
+    text-rendering: optimizeLegibility;
+    overflow-x: hidden;
+  }
+
+  /* Accessible visible focus rings (WCAG 2.2 AA) */
+  :focus-visible {
+    outline: 3px solid #FFAA6A;
+    outline-offset: 2px;
+  }
+}
+
+/* High Contrast accessibility mode */
+.high-contrast {
+  --background: 0 0% 100%;
+  --foreground: 182 100% 7%;
+  --card: 0 0% 100%;
+  --card-foreground: 182 100% 7%;
+  --border: 182 100% 12%;
+  --input: 182 100% 12%;
+  --muted: 40 50% 92%;
+  --muted-foreground: 182 80% 14%;
+}
+
+.dark.high-contrast {
+  --background: 0 0% 4%;
+  --foreground: 0 0% 100%;
+  --card: 0 0% 8%;
+  --card-foreground: 0 0% 100%;
+  --border: 163 80% 72%;
+  --input: 163 80% 72%;
+  --muted: 0 0% 14%;
+  --muted-foreground: 0 0% 92%;
+}
+
+.high-contrast button,
+.high-contrast a,
+.high-contrast input,
+.high-contrast select,
+.high-contrast textarea {
+  border-width: 2px;
+}
+
+/* Respect reduced motion preference + manual toggle */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.reduced-motion *,
+.reduced-motion *::before,
+.reduced-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Subtle editorial paper texture for hero and ivory bands */
+.bg-ivory-grid {
+  background-color: #FFFAF0;
+  background-image:
+    linear-gradient(to right, rgba(8, 59, 60, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(8, 59, 60, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.dark .bg-ivory-grid {
+  background-color: #061D1E;
+  background-image:
+    linear-gradient(to right, rgba(166, 228, 211, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(166, 228, 211, 0.05) 1px, transparent 1px);
+}
+
+/* Skip link */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: #083B3C;
+  color: #FFFFFF;
+  padding: 0.75rem 1.25rem;
+  font-weight: 700;
+  border-radius: 0 0 0.75rem 0;
+}
+.skip-link:focus {
+  left: 0;
+}
+
+/* Scanning sweep animation for OCR document preview */
+@keyframes scan-sweep {
+  0% { transform: translateY(0%); opacity: 0.85; }
+  50% { transform: translateY(100%); opacity: 1; }
+  100% { transform: translateY(0%); opacity: 0.85; }
+}
+.animate-scan-sweep {
+  animation: scan-sweep 2.2s ease-in-out infinite;
+}
+
+/* Skeleton shimmer */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+.skeleton {
+  @apply rounded-lg bg-teal-deep/10 dark:bg-mint/10;
+  animation: skeleton-pulse 1.5s ease-in-out infinite;
+}
+
+/* Touch targets (minimum 44px) */
+.touch-target {
+  min-height: 44px;
+  min-width: 44px;
+}

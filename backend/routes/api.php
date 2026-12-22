@@ -1,0 +1,90 @@
+<?php
+
+use App\Http\Controllers\Api\AdminController;
+use App\Http\Controllers\Api\ApplicationController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\DemoController;
+use App\Http\Controllers\Api\OfficerController;
+use App\Http\Controllers\Api\PublicController;
+use Illuminate\Support\Facades\Route;
+
+// Public health, configuration & sanitized evaluation benchmark
+Route::prefix('public')->group(function () {
+    Route::get('config', [PublicController::class, 'config']);
+    Route::get('health', [PublicController::class, 'health']);
+    Route::get('ifsc', [PublicController::class, 'ifscDirectory']);
+    Route::get('ifsc/{code}', [PublicController::class, 'ifscLookup']);
+    Route::get('evaluation/latest', [PublicController::class, 'evaluationLatest']);
+});
+
+// Rate-limited authentication routes
+Route::prefix('auth')->middleware('throttle:20,1')->group(function () {
+    Route::post('register', [AuthController::class, 'register']);
+    Route::post('login', [AuthController::class, 'login']);
+    Route::post('otp/request', [AuthController::class, 'requestOtp']);
+    Route::post('otp/verify', [AuthController::class, 'verifyOtp']);
+    Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
+});
+
+// Isolated Demo Mode endpoints (gated by DEMO_MODE_ENABLED server config)
+Route::prefix('demo')->middleware('throttle:30,1')->group(function () {
+    Route::post('session', [DemoController::class, 'session']);
+    Route::get('scenarios', [DemoController::class, 'scenarios']);
+    Route::post('reset', [DemoController::class, 'reset'])->middleware('auth:sanctum');
+});
+
+// Authenticated API routes
+Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
+    // Session & profile preferences
+    Route::prefix('auth')->group(function () {
+        Route::get('me', [AuthController::class, 'me']);
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::post('logout-all', [AuthController::class, 'logoutAll']);
+        Route::patch('preferences', [AuthController::class, 'updatePreferences']);
+        Route::get('login-history', [AuthController::class, 'loginHistory']);
+    });
+
+    // Citizen dashboard, notifications & consents
+    Route::get('citizen/dashboard', [ApplicationController::class, 'citizenDashboard']);
+    Route::post('notifications/read-all', [ApplicationController::class, 'markNotificationsRead']);
+    Route::patch('consents/{id}/toggle', [ApplicationController::class, 'toggleConsent']);
+
+    // Applications & 10-step onboarding workflow
+    Route::post('applications', [ApplicationController::class, 'store']);
+    Route::get('applications/{uuid}', [ApplicationController::class, 'show']);
+    Route::put('applications/{uuid}/step', [ApplicationController::class, 'saveStep']);
+    Route::post('applications/{uuid}/validate', [ApplicationController::class, 'validateApp']);
+    Route::post('applications/{uuid}/verify-identity', [ApplicationController::class, 'verifyIdentity']);
+    Route::post('applications/{uuid}/verify-bank', [ApplicationController::class, 'verifyBank']);
+    Route::post('applications/{uuid}/documents', [ApplicationController::class, 'uploadDocument'])->middleware('throttle:30,1');
+    Route::post('applications/{uuid}/documents/{docUuid}/extraction', [ApplicationController::class, 'saveExtraction']);
+    Route::post('applications/{uuid}/request-human-review', [ApplicationController::class, 'requestHumanReview']);
+    Route::post('applications/{uuid}/submit', [ApplicationController::class, 'submitAndPay']);
+    Route::get('applications/{uuid}/acknowledgement', [ApplicationController::class, 'acknowledgementPdf']);
+
+    // Authorized private document streaming (outside public web root)
+    Route::get('documents/{docUuid}/content', [ApplicationController::class, 'documentContent']);
+
+    // Verification Officer portal (assigned cases only for officers; admins may inspect all)
+    Route::prefix('officer')->middleware('role:officer,admin')->group(function () {
+        Route::get('cases', [OfficerController::class, 'cases']);
+        Route::get('cases/{uuid}', [OfficerController::class, 'show']);
+        Route::post('cases/{uuid}/action', [OfficerController::class, 'reviewAction']);
+    });
+
+    // Administrator portal
+    Route::prefix('admin')->middleware('role:admin')->group(function () {
+        Route::get('analytics', [AdminController::class, 'analytics']);
+        Route::get('users', [AdminController::class, 'users']);
+        Route::patch('users/{id}/role', [AdminController::class, 'updateUserRole']);
+        Route::post('applications/{uuid}/assign', [AdminController::class, 'assignOfficer']);
+        Route::get('consents', [AdminController::class, 'consents']);
+        Route::get('audit-logs', [AdminController::class, 'auditLogs']);
+        Route::get('settings', [AdminController::class, 'settings']);
+        Route::patch('settings/{key}', [AdminController::class, 'updateSetting']);
+        Route::get('export/csv', [AdminController::class, 'exportCsv']);
+        Route::get('export/pdf', [AdminController::class, 'exportPdfReport']);
+        Route::post('evaluation/run', [AdminController::class, 'runEvaluation']);
+        Route::get('evaluation/runs', [AdminController::class, 'evaluationRuns']);
+    });
+});

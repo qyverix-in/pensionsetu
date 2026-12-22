@@ -1,0 +1,28 @@
+# Local Docker Compose Caddy reverse proxy
+:80 {
+    encode zstd gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "camera=(self), microphone=(self), geolocation=()"
+        -Server
+    }
+
+    handle /api/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /sanctum/* {
+        reverse_proxy backend:8000
+    }
+
+    handle /up {
+        reverse_proxy backend:8000
+    }
+
+    handle {
+        reverse_proxy frontend:80
+    }
+}
