@@ -27,18 +27,21 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         {t('app.skipToContent')}
       </a>
 
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-ivory/95 backdrop-blur dark:bg-[#061D1E]/95">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-          <Link to="/" className="min-w-0 shrink">
+      <header className="sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur-md dark:border-paper/10 dark:bg-ink/90">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-8">
+          <Link to="/" className="min-w-0 shrink" aria-label="PensionSetu home">
             <BrandMark />
           </Link>
 
-          <nav aria-label="Public navigation" className="hidden md:flex items-center gap-6 text-sm font-semibold text-ink/85 dark:text-mint/90">
-            <Link to="/learn" className="hover:text-teal-primary dark:hover:text-white transition-colors">
+          <nav aria-label="Public navigation" className="hidden md:flex items-center gap-7 text-[0.92rem] text-mute dark:text-paper/70">
+            <Link to="/learn" className="transition-colors hover:text-ink dark:hover:text-paper">
               {t('nav.learn')}
             </Link>
-            <Link to="/status" className="hover:text-teal-primary dark:hover:text-white transition-colors">
+            <Link to="/status" className="transition-colors hover:text-ink dark:hover:text-paper">
               {t('nav.tracking')}
+            </Link>
+            <Link to="/help" className="transition-colors hover:text-ink dark:hover:text-paper">
+              {t('nav.help')}
             </Link>
           </nav>
 
@@ -48,18 +51,17 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <Link
               to="/help"
               aria-label={t('nav.help')}
-              className="inline-flex h-11 min-w-11 justify-center items-center gap-1.5 rounded-xl border border-border bg-white px-2.5 text-sm font-bold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-[5px] border border-ink/20 text-ink hover:border-ink/50 md:hidden dark:border-paper/25 dark:text-paper"
             >
               <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">{t('nav.help')}</span>
             </Link>
-            <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex h-10">
+            <Button asChild size="sm" variant="primary" className="hidden sm:inline-flex h-10 px-4">
               <Link to={homeTarget}>{user ? t('nav.dashboard') : t('nav.login')}</Link>
             </Button>
           </div>
         </div>
         {/* Phones: language always visible, with full names and large buttons. */}
-        <div className="sm:hidden border-t border-border/60 px-3 py-1.5">
+        <div className="sm:hidden border-t border-ink/10 px-3 py-1.5 dark:border-paper/10">
           <LanguageSwitcher className="flex w-full [&>button]:flex-1 [&>button]:min-h-[40px] [&>button]:text-sm" />
         </div>
       </header>
@@ -68,35 +70,35 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="border-t border-border bg-teal-deep text-white mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid gap-8 md:grid-cols-4">
-          <div className="md:col-span-2 space-y-3">
+      <footer className="mt-16 bg-ink text-paper">
+        <div className="mx-auto grid max-w-7xl gap-10 px-5 py-14 sm:px-8 md:grid-cols-[1.4fr_1fr_1.2fr]">
+          <div className="space-y-4">
             <BrandMark inverted />
-            <p className="text-sm text-mint/90 max-w-md leading-relaxed">
+            <p className="max-w-md text-sm leading-relaxed text-paper/70">
               {t('app.tagline')} {t('app.disclaimer')}
             </p>
-            <p className="text-xs text-mint/70">
-              {t('app.developer')}
-            </p>
           </div>
-          <div className="space-y-2.5 text-sm">
-            <p className="font-bold text-accent-orange uppercase tracking-wider text-xs">Explore</p>
-            <div className="flex flex-col gap-2 text-mint/90">
-              <Link to="/learn" className="hover:text-white">{t('nav.learn')}</Link>
-              <Link to="/start" className="hover:text-white">{t('home.actions.start.title')}</Link>
-              <Link to="/help" className="hover:text-white">{t('nav.help')}</Link>
-              <Link to="/login" className="hover:text-white">{t('nav.login')}</Link>
+          <div className="space-y-3 text-sm">
+            <p className="mono-label text-paper/45">{t('footer.explore')}</p>
+            <div className="flex flex-col gap-2.5 text-paper/85">
+              <Link to="/learn" className="hover:text-white hover:underline underline-offset-4">{t('nav.learn')}</Link>
+              <Link to="/start" className="hover:text-white hover:underline underline-offset-4">{t('home.actions.start.title')}</Link>
+              <Link to="/help" className="hover:text-white hover:underline underline-offset-4">{t('nav.help')}</Link>
+              <Link to="/login" className="hover:text-white hover:underline underline-offset-4">{t('nav.login')}</Link>
             </div>
           </div>
-          <div className="space-y-2.5 text-sm">
-            <p className="font-bold text-accent-orange uppercase tracking-wider text-xs">Safeguards</p>
-            <ul className="space-y-2 text-mint/85 text-xs leading-relaxed">
-              <li>On-device Tesseract.js OCR — zero external AI uploads</li>
-              <li>No sensitive KYC stored in browser caches</li>
-              <li>Encrypted personal data &amp; private document storage</li>
-              <li>WCAG 2.2 AA-oriented multilingual experience</li>
+          <div className="space-y-3 text-sm">
+            <p className="mono-label text-paper/45">{t('footer.safeguards')}</p>
+            <ul className="space-y-2.5 leading-relaxed text-paper/75">
+              <li>{t('home.trust.privacy')}</li>
+              <li>{t('home.trust.language')}</li>
             </ul>
           </div>
+        </div>
+        <div className="border-t border-paper/10">
+          <p className="mx-auto max-w-7xl px-5 py-5 font-mono text-[11px] uppercase tracking-[0.08em] text-paper/45 sm:px-8">
+            © {new Date().getFullYear()} {t('app.developer')}
+          </p>
         </div>
       </footer>
 

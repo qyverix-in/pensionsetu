@@ -47,7 +47,7 @@ export function AccessibilityMenu({ className, placement = 'down' }: { className
         {label}
       </span>
       <span className={cn('h-6 w-11 rounded-full p-0.5 transition-colors', on ? 'bg-teal-primary' : 'bg-slate-300 dark:bg-slate-600')}>
-        <span className={cn('block h-5 w-5 rounded-full bg-white transition-transform', on && 'translate-x-5')} />
+        <span className={cn('block h-5 w-5 rounded-full bg-paper-sheet transition-transform', on && 'translate-x-5')} />
       </span>
     </button>
   );
@@ -61,7 +61,7 @@ export function AccessibilityMenu({ className, placement = 'down' }: { className
         onClick={() => setOpen((o) => !o)}
         title={t('a11yMenu.button')}
         aria-label={t('a11yMenu.button')}
-        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-white px-2.5 text-base font-extrabold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-paper-sheet px-2.5 text-base font-extrabold text-teal-deep hover:bg-teal-soft dark:bg-[#1B1A18] dark:text-mint"
       >
         <Type className="h-4 w-4" aria-hidden="true" />
         <span aria-hidden="true">Aa</span>
@@ -107,7 +107,7 @@ export function AccessibilityMenu({ className, placement = 'down' }: { className
           <Toggle on={settings.voiceGuidance} onClick={() => update({ voiceGuidance: !settings.voiceGuidance })} icon={Volume2} label={t('a11yMenu.voice')} />
           <p className="text-xs text-muted-foreground">{t('a11yMenu.voiceHint')}</p>
 
-          <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 text-xs font-bold text-teal-primary hover:underline dark:text-mint">
+          <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 text-xs font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
             <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
             {t('a11yMenu.reset')}
           </button>

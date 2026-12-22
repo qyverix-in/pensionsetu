@@ -65,7 +65,7 @@ function AuthorizedDocPreview({ docUuid, alt }: { docUuid: string; alt: string }
     );
   }
   if (!src) return <Skeleton className="h-44 w-full" />;
-  return <img src={src} alt={alt} className="w-full rounded-xl border border-border object-contain max-h-64 bg-white" />;
+  return <img src={src} alt={alt} className="w-full rounded-xl border border-border object-contain max-h-64 bg-paper-sheet" />;
 }
 
 export function OfficerPortalPage() {
@@ -208,7 +208,7 @@ export function OfficerPortalPage() {
                     )}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-extrabold text-teal-deep dark:text-white truncate">{c.reference_number}</span>
+                      <span className="font-mono text-xs font-medium tracking-[0.04em] text-teal-deep dark:text-white truncate">{c.reference_number}</span>
                       <Badge variant={c.priority === 'high' || c.priority === 'urgent' ? 'orange' : 'neutral'}>
                         {c.priority}
                       </Badge>
@@ -395,7 +395,7 @@ export function OfficerPortalPage() {
                       <div className="space-y-2 border-t border-border pt-3">
                         <p className="text-xs font-bold uppercase text-muted-foreground">Review History</p>
                         {app.review_comments?.map((c) => (
-                          <div key={c.id} className="rounded-xl bg-ivory/70 border border-border p-2.5 text-xs dark:bg-[#0B2A2B]">
+                          <div key={c.id} className="rounded-xl bg-ivory/70 border border-border p-2.5 text-xs dark:bg-[#1B1A18]">
                             <p className="font-semibold">{c.comment}</p>
                             <p className="text-[10px] text-muted-foreground mt-0.5">
                               {c.author_name} ({c.visibility}) · {formatDateTime(c.created_at, i18n.language)}

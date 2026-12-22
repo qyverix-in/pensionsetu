@@ -16,8 +16,8 @@ export default defineConfig({
         description:
           'Join NPS in English, Telugu or Hindi. Keep filling in your form without internet; it is sent when you are back online.',
         lang: 'en',
-        theme_color: '#083B3C',
-        background_color: '#FFFAF0',
+        theme_color: '#121110',
+        background_color: '#F1EEE6',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',

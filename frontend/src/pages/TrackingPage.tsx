@@ -135,13 +135,13 @@ export function TrackingPage() {
                       <li key={evt.id} className="relative">
                         <span
                           className={cn(
-                            'absolute -left-[33px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white dark:border-[#0B2627]',
+                            'absolute -left-[33px] top-0.5 flex h-5 w-5 items-center justify-center rounded-full border-2 border-white dark:border-[#1B1A18]',
                             idx === 0 ? 'bg-teal-primary text-white' : 'bg-mint text-teal-deep',
                           )}
                         >
                           <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
                         </span>
-                        <div className="rounded-xl border border-border bg-ivory/60 p-3.5 dark:bg-[#0B2A2B]">
+                        <div className="rounded-xl border border-border bg-ivory/60 p-3.5 dark:bg-[#1B1A18]">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-sm font-bold text-teal-deep dark:text-white">
                               {t(`status.${evt.to_status}`, evt.to_status)}
@@ -183,7 +183,7 @@ export function TrackingPage() {
                         </div>
                         <p className="font-semibold text-ink dark:text-white">{cr.message}</p>
                         {cr.step_number && (
-                          <Link to={`/onboarding/${app.uuid}?step=${cr.step_number}`} className="text-teal-primary font-bold hover:underline inline-block mt-1">
+                          <Link to={`/onboarding/${app.uuid}?step=${cr.step_number}`} className="text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm font-bold inline-block mt-1">
                             Open Step {cr.step_number} →
                           </Link>
                         )}

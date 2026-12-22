@@ -270,7 +270,7 @@ export function ProfileCompletenessPage() {
               <Card className="space-y-2 p-4 text-sm">
                 <p className="text-base font-bold text-teal-deep dark:text-white">{t('profileCheck.npsCentralTitle')}</p>
                 <p>{t('profileCheck.npsCentralBody')}</p>
-                <a href="https://npscra.nsdl.co.in" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-teal-primary hover:underline dark:text-mint">
+                <a href="https://npscra.nsdl.co.in" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
                   NPS CRA
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="sr-only">({t('common.opensNewTab')})</span>

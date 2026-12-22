@@ -658,7 +658,7 @@ export function OnboardingWizardPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <Badge variant="mint">{app.reference_number}</Badge>
+              <Badge variant="neutral" className="font-mono tracking-[0.04em]">{app.reference_number}</Badge>
               {settings.assistedMode && <Badge variant="orange">{t('wizard.assistedBadge')}</Badge>}
               <span className="text-xs font-semibold text-muted-foreground">
                 {t('wizard.readinessLabel')}: <strong className="text-teal-deep dark:text-mint">{app.readiness_score}/100</strong>
@@ -685,7 +685,7 @@ export function OnboardingWizardPage() {
         </div>
 
         {/* Stepper Pills */}
-        <div className="flex gap-1.5 overflow-x-auto pb-1">
+        <div className="thin-scrollbar flex gap-1.5 overflow-x-auto pb-1">
           {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
             const done = app.completed_steps?.includes(n);
             const current = step === n;
@@ -812,7 +812,7 @@ export function OnboardingWizardPage() {
                       'text-left rounded-2xl border p-4 transition-all space-y-1.5',
                       kycRoute === r.key
                         ? 'border-teal-deep bg-teal-soft/70 ring-2 ring-teal-primary/30 dark:bg-teal-deep/70 dark:border-mint'
-                        : 'border-border bg-white hover:border-teal-primary dark:bg-[#0B2A2B]',
+                        : 'border-border bg-paper-sheet hover:border-teal-primary dark:bg-[#1B1A18]',
                     )}
                   >
                     <p className="text-sm font-extrabold text-teal-deep dark:text-white">{t(`wizard.kyc.${r.key}`)}</p>
@@ -821,7 +821,7 @@ export function OnboardingWizardPage() {
                 ))}
               </div>
 
-              <div className="rounded-2xl border border-mint bg-ivory p-4 space-y-3 dark:bg-[#0B2A2B]">
+              <div className="rounded-2xl border border-mint bg-ivory p-4 space-y-3 dark:bg-[#1B1A18]">
                 <p className="text-sm font-bold text-teal-deep dark:text-white flex items-center gap-2">
                   <ShieldCheck className="h-4.5 w-4.5 text-teal-primary dark:text-mint" aria-hidden="true" />
                   {t('wizard.kyc.consentTitle')}
@@ -877,7 +877,7 @@ export function OnboardingWizardPage() {
                     <div className="space-y-2">
                       <div className="grid sm:grid-cols-3 gap-2">
                         {Object.entries(kycResult.fetched_summary as Record<string, string>).map(([k, v]) => (
-                          <div key={k} className="rounded-lg bg-white/90 px-2.5 py-1.5 border border-border dark:bg-[#082223]">
+                          <div key={k} className="rounded-lg bg-paper-sheet/90 px-2.5 py-1.5 border border-border dark:bg-[#121110]">
                             <span className="text-[10px] uppercase text-muted-foreground block">{k.replace(/_/g, ' ')}</span>
                             <strong className="text-teal-deep dark:text-white">{v}</strong>
                           </div>
@@ -1261,12 +1261,12 @@ export function OnboardingWizardPage() {
                   { title: 'Nominee', body: `${nominee.full_name || '—'} (${nominee.relationship}) ${isMinorNominee ? `· Guardian: ${guardian.full_name || 'MISSING'}` : ''}`, edit: 7 },
                   { title: 'Pension', body: `${pension.fund_manager_name || 'Fund manager not selected'} · ${pension.investment_choice.toUpperCase()} · ₹${pension.contribution_amount} ${pension.contribution_frequency}`, edit: 8 },
                 ].map((s) => (
-                  <div key={s.title} className="rounded-xl border border-border bg-ivory/60 p-3.5 flex items-start justify-between gap-2 dark:bg-[#0B2A2B]">
+                  <div key={s.title} className="rounded-xl border border-border bg-ivory/60 p-3.5 flex items-start justify-between gap-2 dark:bg-[#1B1A18]">
                     <div>
                       <p className="font-bold text-teal-deep dark:text-white">{s.title}</p>
                       <p className="text-muted-foreground mt-0.5">{s.body}</p>
                     </div>
-                    <button type="button" onClick={() => setStep(s.edit)} className="text-teal-primary font-bold hover:underline shrink-0 dark:text-mint">
+                    <button type="button" onClick={() => setStep(s.edit)} className="text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm font-bold shrink-0 dark:text-paper">
                       {t('app.edit')}
                     </button>
                   </div>
@@ -1325,7 +1325,7 @@ export function OnboardingWizardPage() {
               ) : (
                 <div className="space-y-4">
                   <SimulatedBadge service="payment" withNote />
-                  <div className="rounded-2xl border border-border bg-ivory/70 p-4 flex items-center justify-between dark:bg-[#0B2A2B]">
+                  <div className="rounded-2xl border border-border bg-ivory/70 p-4 flex items-center justify-between dark:bg-[#1B1A18]">
                     <div>
                       <p className="text-xs uppercase font-bold text-muted-foreground">Initial contribution</p>
                       <p className="text-2xl font-extrabold text-teal-deep dark:text-white">₹{pension.contribution_amount}</p>

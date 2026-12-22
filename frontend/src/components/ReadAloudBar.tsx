@@ -63,7 +63,7 @@ export function ReadAloudBar({ text, className }: { text: string; className?: st
             aria-label={t('wizard.speechSpeed')}
             value={settings.speechRate}
             onChange={(e) => update({ speechRate: Number(e.target.value) })}
-            className="rounded-lg border border-border bg-white px-2 py-1 text-xs font-semibold text-ink dark:bg-[#0B2A2B] dark:text-white"
+            className="rounded-lg border border-border bg-paper-sheet px-2 py-1 text-xs font-semibold text-ink dark:bg-[#1B1A18] dark:text-white"
           >
             <option value={0.8}>0.8x</option>
             <option value={0.95}>1.0x</option>

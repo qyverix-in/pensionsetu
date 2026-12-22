@@ -114,7 +114,7 @@ export function SetuAssistantWidget() {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
             aria-label={t('assistant.title')}
-            className="mb-3 w-[calc(100vw-2rem)] sm:w-[360px] rounded-2xl border border-border bg-white shadow-elevated overflow-hidden dark:bg-[#0B2627]"
+            className="mb-3 w-[calc(100vw-2rem)] sm:w-[360px] rounded-2xl border border-border bg-paper-sheet shadow-elevated overflow-hidden dark:bg-[#1B1A18]"
           >
             <div className="flex items-center justify-between bg-teal-deep px-4 py-3 text-white">
               <div>
@@ -144,14 +144,14 @@ export function SetuAssistantWidget() {
               </button>
             </div>
 
-            <div className="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#071F20]">
+            <div className="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#121110]">
               {messages.map((m) => (
                 <div
                   key={m.id}
                   className={
                     m.sender === 'user'
                       ? 'ml-8 rounded-2xl rounded-br-sm bg-teal-deep px-3.5 py-2 text-sm text-white'
-                      : 'mr-6 rounded-2xl rounded-bl-sm bg-white border border-border px-3.5 py-2.5 text-sm text-ink leading-relaxed dark:bg-[#0D3031] dark:text-[#EEF7F5]'
+                      : 'mr-6 rounded-2xl rounded-bl-sm bg-paper-sheet border border-border px-3.5 py-2.5 text-sm text-ink leading-relaxed dark:bg-[#282623] dark:text-[#F1EEE6]'
                   }
                 >
                   {m.text}
@@ -160,7 +160,7 @@ export function SetuAssistantWidget() {
               <div ref={endRef} />
             </div>
 
-            <div className="px-3 pt-2 pb-1 flex gap-1.5 overflow-x-auto bg-white dark:bg-[#0B2627] border-t border-border">
+            <div className="px-3 pt-2 pb-1 flex gap-1.5 overflow-x-auto bg-paper-sheet dark:bg-[#1B1A18] border-t border-border">
               {suggestions.map((k) => (
                 <button
                   key={k}
@@ -178,7 +178,7 @@ export function SetuAssistantWidget() {
                 e.preventDefault();
                 send();
               }}
-              className="flex items-center gap-2 p-3 bg-white dark:bg-[#0B2627]"
+              className="flex items-center gap-2 p-3 bg-paper-sheet dark:bg-[#1B1A18]"
             >
               <Input
                 value={input}

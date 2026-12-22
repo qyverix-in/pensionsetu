@@ -511,6 +511,16 @@
       "privacy": "Your ID numbers are masked and encrypted. They are never shown in messages.",
       "language": "Switch between English, తెలుగు and हिन्दी at any time without losing anything.",
       "simulated": "Verification services marked “Simulated” are practice versions for this prototype."
+    },
+    "papers": {
+      "form": "NPS form",
+      "formNote": "passbook says K. Ramaiah?",
+      "passbook": "Bank passbook",
+      "passbookNote": "which branch now?",
+      "pran": "PRAN card",
+      "pranNote": "profile: 3 items left",
+      "photo": "Photo & signature",
+      "photoNote": "too dark, retake"
     }
   },
   "calc": {
@@ -1084,5 +1094,9 @@
     "sessionTitle": "Signed-in devices",
     "signedInAs": "Signed in as",
     "sessionExpiry": "You are signed out automatically after a period of inactivity."
+  },
+  "footer": {
+    "explore": "Explore",
+    "safeguards": "Your data"
   }
 }

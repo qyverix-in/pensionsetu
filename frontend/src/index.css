@@ -3,37 +3,39 @@
 @tailwind utilities;
 
 @layer base {
+  /* Qyverix paper-and-ink palette (shared with os.qyverix.in). */
   :root {
-    --background: 40 100% 97%;
-    --foreground: 182 50% 14%;
-    --card: 0 0% 100%;
-    --card-foreground: 182 50% 14%;
-    --primary: 181 76% 13%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 176 88% 26%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 165 36% 93%;
-    --muted-foreground: 182 20% 34%;
-    --border: 174 28% 84%;
-    --input: 174 28% 80%;
-    --ring: 176 88% 26%;
+    --background: 44 28% 92%;      /* paper  #F1EEE6 */
+    --foreground: 30 6% 7%;        /* ink    #121110 */
+    --card: 48 38% 97%;            /* sheet  #FBFAF6 */
+    --card-foreground: 30 6% 7%;
+    --primary: 30 6% 7%;
+    --primary-foreground: 44 28% 92%;
+    --secondary: 36 8% 15%;
+    --secondary-foreground: 44 28% 92%;
+    --muted: 44 25% 88%;           /* paper-2 #E9E5DA */
+    --muted-foreground: 39 8% 35%; /* mute #5F5A51: 5.9:1 on paper */
+    --border: 42 10% 81%;          /* hairline rule */
+    --input: 39 7% 52%;            /* field edge, 3:1 on sheet */
+    --ring: 9 76% 53%;             /* vermilion */
     --app-font-scale: 1;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
 
   .dark {
-    --background: 182 65% 7%;
-    --foreground: 166 38% 95%;
-    --card: 182 52% 11%;
-    --card-foreground: 166 38% 95%;
-    --primary: 163 54% 77%;
-    --primary-foreground: 182 76% 12%;
-    --secondary: 176 72% 35%;
-    --secondary-foreground: 0 0% 100%;
-    --muted: 182 36% 16%;
-    --muted-foreground: 170 22% 72%;
-    --border: 182 32% 22%;
-    --input: 182 32% 26%;
-    --ring: 163 54% 77%;
+    --background: 30 6% 7%;
+    --foreground: 44 28% 92%;
+    --card: 40 6% 10%;
+    --card-foreground: 44 28% 92%;
+    --primary: 44 28% 92%;
+    --primary-foreground: 30 6% 7%;
+    --secondary: 36 8% 15%;
+    --secondary-foreground: 44 28% 92%;
+    --muted: 36 8% 15%;
+    --muted-foreground: 40 9% 62%;
+    --border: 30 4% 17%;
+    --input: 40 3% 38%;
+    --ring: 9 76% 58%;
   }
 
   html {
@@ -44,14 +46,39 @@
   body {
     @apply bg-background text-foreground font-sans;
     text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
 
-  /* Accessible visible focus rings (WCAG 2.2 AA) */
+  /* Paper grain, as on os.qyverix.in. Fixed and non-interactive; off in high contrast. */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image: var(--grain);
+    opacity: 0.55;
+  }
+  .dark body::before { opacity: 0.35; }
+  .high-contrast body::before { display: none; }
+  #root { position: relative; z-index: 1; }
+
+  h1, h2, h3 { text-wrap: balance; }
+
+  /* Tight display tracking suits Latin type only; Telugu and Devanagari keep their spacing. */
+  :lang(te) .tracking-tight, :lang(te) .tracking-tighter, :lang(te) .display,
+  :lang(hi) .tracking-tight, :lang(hi) .tracking-tighter, :lang(hi) .display {
+    letter-spacing: normal !important;
+  }
+
+  /* Accessible visible focus rings (WCAG 2.2 AA): vermilion on paper and on ink. */
   :focus-visible {
-    outline: 3px solid #FFAA6A;
+    outline: 3px solid #E2452A;
     outline-offset: 2px;
   }
+
+  ::selection { background: #F4D9D3; color: #121110; }
 }
 
 /* High Contrast accessibility mode */
@@ -105,18 +132,37 @@
 
 /* Subtle editorial paper texture for hero and ivory bands */
 .bg-ivory-grid {
-  background-color: #FFFAF0;
-  background-image:
-    linear-gradient(to right, rgba(8, 59, 60, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(8, 59, 60, 0.04) 1px, transparent 1px);
-  background-size: 40px 40px;
+  background-color: transparent;
 }
 
-.dark .bg-ivory-grid {
-  background-color: #061D1E;
-  background-image:
-    linear-gradient(to right, rgba(166, 228, 211, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(166, 228, 211, 0.05) 1px, transparent 1px);
+/* Display headline: tight Latin tracking, ends in the family's vermilion full stop. */
+.display {
+  letter-spacing: -0.045em;
+  line-height: 0.95;
+  font-weight: 600;
+}
+.dot-end::after {
+  content: '.';
+  color: #E2452A;
+}
+/* Hindi ends a sentence with a danda, not a full stop. */
+:lang(hi) .dot-end::after { content: '\0964'; margin-left: 0.08em; }
+/* Telugu and Devanagari have tall marks above and below: give display lines room. */
+:lang(te) .display, :lang(hi) .display { line-height: 1.22; font-weight: 600; }
+
+/* Small typewriter label used on documents and record numbers. */
+.mono-label {
+  font-family: theme('fontFamily.mono');
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A sheet of paper in the illustrations: ruled, slightly tilted, softly lifted. */
+.paper-sheet {
+  box-shadow: theme('boxShadow.paper');
+  background-image: repeating-linear-gradient(to bottom, transparent 0 27px, rgba(18, 17, 16, 0.08) 27px 28px);
 }
 
 /* Skip link */
@@ -125,11 +171,11 @@
   left: -9999px;
   top: 0;
   z-index: 100;
-  background: #083B3C;
-  color: #FFFFFF;
+  background: #121110;
+  color: #F1EEE6;
   padding: 0.75rem 1.25rem;
-  font-weight: 700;
-  border-radius: 0 0 0.75rem 0;
+  font-weight: 600;
+  border-radius: 0 0 5px 0;
 }
 .skip-link:focus {
   left: 0;
@@ -154,6 +200,10 @@
   @apply rounded-lg bg-teal-deep/10 dark:bg-mint/10;
   animation: skeleton-pulse 1.5s ease-in-out infinite;
 }
+
+/* Horizontal strips: a quiet ink scrollbar that still shows there is more. */
+.thin-scrollbar { scrollbar-width: thin; scrollbar-color: rgba(18, 17, 16, 0.3) transparent; }
+.dark .thin-scrollbar { scrollbar-color: rgba(241, 238, 230, 0.3) transparent; }
 
 /* Touch targets (minimum 44px) */
 .touch-target {

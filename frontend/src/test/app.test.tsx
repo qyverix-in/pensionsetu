@@ -62,8 +62,10 @@ describe('Utilities & brand mark', () => {
   });
 
   it('renders original PensionSetu BrandMark wordmark', () => {
-    render(<BrandMark />);
-    expect(screen.getByText(/Digital NPS Onboarding/i)).toBeInTheDocument();
+    const { container } = render(<BrandMark />);
+    // "Pension" in ink, "Setu" in vermilion, read as one word.
+    expect(container.textContent).toBe('PensionSetu');
+    expect(screen.getByText('Setu')).toHaveClass('text-verm');
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
   });
 });

@@ -82,8 +82,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className="flex flex-1 min-w-0">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex lg:w-64 xl:w-72 shrink-0 flex-col border-r border-border bg-white dark:bg-[#082223]">
-          <div className="p-5 border-b border-border flex items-center justify-between">
+        <aside className="hidden lg:flex lg:w-64 xl:w-72 shrink-0 flex-col border-r border-ink/10 bg-paper-2/40 dark:border-paper/10 dark:bg-[#121110] lg:sticky lg:top-0 lg:h-screen">
+          <div className="px-5 h-16 border-b border-ink/10 dark:border-paper/10 flex items-center justify-between">
             <Link to="/">
               <BrandMark />
             </Link>
@@ -98,10 +98,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                   to={item.to}
                   className={({ isActive }) =>
                     cn(
-                      'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors touch-target',
+                      'flex items-center gap-3 rounded-[5px] px-3 py-2.5 text-[0.92rem] font-medium transition-colors touch-target',
                       isActive
-                        ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep shadow-xs'
-                        : 'text-ink/85 hover:bg-teal-soft dark:text-mint/85 dark:hover:bg-white/10',
+                        ? 'bg-ink text-paper dark:bg-paper dark:text-ink'
+                        : 'text-mute hover:bg-ink/5 hover:text-ink dark:text-paper/70 dark:hover:bg-white/5 dark:hover:text-paper',
                     )
                   }
                 >
@@ -112,15 +112,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="p-4 border-t border-border space-y-3">
+          <div className="p-4 border-t border-ink/10 dark:border-paper/10 space-y-3">
             <div className="flex items-center gap-2">
               <LanguageSwitcher className="flex-1 justify-between" />
               <AccessibilityMenu placement="up" />
             </div>
             {user && (
-              <div className="rounded-xl bg-ivory p-3 border border-border dark:bg-[#0B2D2E]">
-                <p className="text-sm font-bold text-teal-deep dark:text-white truncate">{user.name}</p>
-                <p className="text-[11px] uppercase tracking-wider font-semibold text-teal-primary dark:text-mint">
+              <div className="rounded-[6px] bg-paper-sheet p-3 border border-ink/10 dark:border-paper/10 dark:bg-[#1B1A18]">
+                <p className="text-sm font-semibold text-ink dark:text-paper truncate">{user.name}</p>
+                <p className="mono-label mt-0.5 text-[10px] text-mute dark:text-paper/60">
                   {user.role}
                 </p>
                 <div className="mt-2.5 flex items-center gap-2">
@@ -128,14 +128,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     type="button"
                     onClick={() => update({ darkMode: !settings.darkMode })}
                     aria-label={t('a11y.darkMode')}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white text-teal-deep hover:bg-teal-soft dark:bg-[#082223] dark:text-mint"
+                    className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-paper-sheet text-teal-deep hover:bg-teal-soft dark:bg-[#121110] dark:text-mint"
                   >
                     {settings.darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
                   </button>
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-white px-3 text-xs font-semibold text-ink hover:bg-rose-50 hover:text-rose-800 dark:bg-[#082223] dark:text-mint dark:hover:bg-rose-950/60"
+                    className="flex-1 inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-border bg-paper-sheet px-3 text-xs font-semibold text-ink hover:bg-rose-50 hover:text-rose-800 dark:bg-[#121110] dark:text-mint dark:hover:bg-rose-950/60"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     {t('nav.logout')}
@@ -143,14 +143,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 </div>
               </div>
             )}
-            <p className="text-[10px] text-muted-foreground text-center">{t('app.developer')}</p>
+            <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-faint text-center">{t('app.developer')}</p>
           </div>
         </aside>
 
         {/* Main area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Mobile / Tablet Topbar */}
-          <header className="lg:hidden sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur dark:bg-[#082223]/95">
+          <header className="lg:hidden sticky top-0 z-30 border-b border-ink/10 bg-paper/90 backdrop-blur-md dark:border-paper/10 dark:bg-[#121110]/90">
            <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
             <Link to="/" className="min-w-0 shrink">
               <BrandMark />
@@ -163,7 +163,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-label={t('nav.menu', { defaultValue: 'Menu' })}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-white text-teal-deep dark:bg-[#0B2D2E] dark:text-mint"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-paper-sheet text-teal-deep dark:bg-[#1B1A18] dark:text-mint"
               >
                 {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -177,7 +177,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Mobile Drawer */}
           {mobileMenuOpen && (
-            <div className="lg:hidden border-b border-border bg-white p-3 space-y-1 dark:bg-[#082223] z-30">
+            <div className="lg:hidden border-b border-ink/10 bg-paper-sheet p-3 space-y-1 dark:border-paper/10 dark:bg-[#121110] z-30">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -187,8 +187,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-base font-semibold',
-                        isActive ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint',
+                        'flex min-h-[48px] items-center gap-3 rounded-[5px] px-3.5 py-2.5 text-base font-medium',
+                        isActive ? 'bg-ink text-paper dark:bg-paper dark:text-ink' : 'text-ink dark:text-paper',
                       )
                     }
                   >
@@ -228,7 +228,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Bottom Navigation */}
       <nav
         aria-label="Mobile quick navigation"
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-border bg-white/98 backdrop-blur dark:bg-[#082223]/98"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-30 border-t border-ink/10 bg-paper/95 backdrop-blur-md dark:border-paper/10 dark:bg-[#121110]/95"
       >
         <div className="grid grid-cols-4 h-16">
           {bottomItems.map((item) => {
@@ -239,10 +239,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex flex-col items-center justify-center gap-1 px-1 text-[10px] font-bold transition-colors',
+                    'relative flex flex-col items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors',
                     isActive
-                      ? 'text-teal-primary dark:text-mint'
-                      : 'text-muted-foreground',
+                      ? 'text-ink dark:text-paper before:absolute before:top-0 before:h-[2px] before:w-8 before:bg-verm'
+                      : 'text-mute dark:text-paper/60',
                   )
                 }
               >

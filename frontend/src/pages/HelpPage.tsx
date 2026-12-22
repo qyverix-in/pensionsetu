@@ -51,7 +51,7 @@ export function HelpPage() {
 
         <InstallAppCard />
 
-        <section className="rounded-2xl bg-teal-deep p-5 text-white dark:bg-[#0B2A2B]">
+        <section className="rounded-2xl bg-teal-deep p-5 text-white dark:bg-[#1B1A18]">
           <div className="flex items-start gap-3">
             <MessageCircleQuestion className="h-8 w-8 shrink-0 text-mint" aria-hidden="true" />
             <div className="space-y-3">
@@ -127,7 +127,7 @@ export function HelpPage() {
             <UserRoundSearch className="h-6 w-6 text-teal-primary dark:text-mint" aria-hidden="true" />
             <p className="mt-2 font-extrabold text-teal-deep dark:text-white">{t('help.personTitle')}</p>
             <p className="text-sm text-ink/80 dark:text-mint/85">{t('help.personBody')}</p>
-            <Link to="/continue" className="mt-2 inline-block text-sm font-bold text-teal-primary hover:underline dark:text-mint">
+            <Link to="/continue" className="mt-2 inline-block text-sm font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
               {t('help.personCta')} →
             </Link>
           </div>

@@ -144,7 +144,7 @@ export function LearnPage() {
 
         <PensionCalculator />
 
-        <section className="rounded-2xl border border-border bg-ivory/70 p-4 text-sm dark:bg-[#0B2A2B]">
+        <section className="rounded-2xl border border-border bg-ivory/70 p-4 text-sm dark:bg-[#1B1A18]">
           <p className="font-bold text-teal-deep dark:text-white">{t('learn.officialTitle')}</p>
           <p className="mt-1 text-muted-foreground">{t('learn.officialBody')}</p>
           <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
@@ -154,7 +154,7 @@ export function LearnPage() {
               ['https://www.npstrust.org.in', 'NPS Trust'],
             ].map(([href, label]) => (
               <li key={href}>
-                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-teal-primary hover:underline dark:text-mint">
+                <a href={href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
                   {label}
                   <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                   <span className="sr-only">({t('common.opensNewTab')})</span>

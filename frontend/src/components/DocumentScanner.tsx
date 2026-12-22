@@ -247,7 +247,7 @@ export function DocumentScanner({
   return (
     <div className="space-y-5">
       {/* Dynamic Required Docs Indicator */}
-      <div className="rounded-xl border border-border bg-ivory/70 p-4 dark:bg-[#0B2A2B]">
+      <div className="rounded-xl border border-border bg-ivory/70 p-4 dark:bg-[#1B1A18]">
         <p className="text-xs font-bold uppercase tracking-wider text-teal-primary dark:text-mint mb-2">
           Required for your selected KYC route (duplicates skipped automatically)
         </p>
@@ -264,7 +264,7 @@ export function DocumentScanner({
                     ? 'bg-teal-deep text-white border-teal-deep dark:bg-mint dark:text-teal-deep'
                     : done
                       ? 'bg-emerald-50 text-emerald-800 border-emerald-300 dark:bg-emerald-950/50 dark:text-emerald-200'
-                      : 'bg-white text-ink border-border hover:bg-teal-soft dark:bg-[#082223] dark:text-mint'
+                      : 'bg-paper-sheet text-ink border-border hover:bg-teal-soft dark:bg-[#121110] dark:text-mint'
                 }`}
               >
                 {done ? <CheckCircle2 className="h-3.5 w-3.5" /> : <FileImage className="h-3.5 w-3.5" />}
@@ -284,10 +284,10 @@ export function DocumentScanner({
               e.preventDefault();
               void handleFile(e.dataTransfer.files?.[0]);
             }}
-            className="rounded-2xl border-2 border-dashed border-teal-primary/40 bg-teal-soft/35 p-4 text-center space-y-3 dark:bg-[#092425]"
+            className="rounded-2xl border-2 border-dashed border-teal-primary/40 bg-teal-soft/35 p-4 text-center space-y-3 dark:bg-[#1B1A18]"
           >
             {previewUrl ? (
-              <div className="relative overflow-hidden rounded-xl border border-border bg-white">
+              <div className="relative overflow-hidden rounded-xl border border-border bg-paper-sheet">
                 <img
                   src={previewUrl}
                   alt="Preview of the selected document"
@@ -424,7 +424,7 @@ export function DocumentScanner({
 
           {/* Extracted Fields Preview */}
           {ocrResult && (
-            <div className="rounded-2xl border border-mint bg-teal-soft/55 p-4 space-y-3 dark:bg-[#0B2D2E]">
+            <div className="rounded-2xl border border-mint bg-teal-soft/55 p-4 space-y-3 dark:bg-[#1B1A18]">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-extrabold text-teal-deep dark:text-white">Extracted Fields (Local OCR)</h4>
                 <Badge variant={ocrResult.overallConfidence >= 75 ? 'success' : 'orange'}>
@@ -435,7 +435,7 @@ export function DocumentScanner({
               <div className="space-y-1.5 text-xs">
                 {Object.entries(ocrResult.extractedFields).map(([k, v]) =>
                   v ? (
-                    <div key={k} className="flex items-center justify-between rounded-lg bg-white px-2.5 py-1.5 border border-border dark:bg-[#082223]">
+                    <div key={k} className="flex items-center justify-between rounded-lg bg-paper-sheet px-2.5 py-1.5 border border-border dark:bg-[#121110]">
                       <span className="capitalize text-muted-foreground">{k.replace(/_/g, ' ')}</span>
                       <span className="font-bold text-teal-deep dark:text-white">
                         {v}{' '}

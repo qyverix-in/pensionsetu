@@ -105,21 +105,21 @@ export function LoginPage() {
   return (
     <PublicLayout>
       <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-16 grid lg:grid-cols-12 gap-8 items-start">
-        <Card className="lg:col-span-7 p-6 sm:p-8 space-y-5">
+        <Card className="lg:col-span-7 p-6 sm:p-10 space-y-6">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight">
+            <h1 className="display dot-end text-[2.4rem] sm:text-[3.2rem] text-ink dark:text-paper">
               {t('auth.loginTitle')}
             </h1>
-            <p className="text-sm text-muted-foreground mt-1.5">{t('auth.loginSubtitle')}</p>
+            <p className="mt-4 text-base text-muted-foreground">{t('auth.loginSubtitle')}</p>
           </div>
 
           {smsSignIn && (
-          <div className="grid grid-cols-2 rounded-xl border border-border bg-ivory p-1 dark:bg-[#082223]">
+          <div className="grid grid-cols-2 rounded-[6px] border border-ink/15 bg-paper-2/70 p-1 dark:border-paper/15 dark:bg-[#121110]">
             <button
               type="button"
               aria-pressed={mode === 'password'}
               onClick={() => { setMode('password'); setError(null); }}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-colors ${mode === 'password' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[4px] py-2 text-sm font-medium transition-colors ${mode === 'password' ? 'bg-ink text-paper dark:bg-paper dark:text-ink' : 'text-mute hover:text-ink dark:text-paper/70'}`}
             >
               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
               {t('auth.passwordTab')}
@@ -128,7 +128,7 @@ export function LoginPage() {
               type="button"
               aria-pressed={mode === 'otp'}
               onClick={() => { setMode('otp'); setError(null); }}
-              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-colors ${mode === 'otp' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[4px] py-2 text-sm font-medium transition-colors ${mode === 'otp' ? 'bg-ink text-paper dark:bg-paper dark:text-ink' : 'text-mute hover:text-ink dark:text-paper/70'}`}
             >
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               {t('auth.otpTab')}
@@ -152,7 +152,7 @@ export function LoginPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <Label htmlFor="login-password" className="mb-0">{t('auth.password')}</Label>
-                  <Link to="/forgot-password" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-teal-primary hover:underline dark:text-mint">
+                  <Link to="/forgot-password" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
                     {t('auth.forgotLink')}
                   </Link>
                 </div>
@@ -212,13 +212,13 @@ export function LoginPage() {
 
           <p className="text-sm text-center text-muted-foreground pt-2">
             {t('auth.noAccount')}{' '}
-            <Link to="/register" className="font-bold text-teal-primary hover:underline dark:text-mint">
+            <Link to="/register" className="font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
               {t('nav.register')}
             </Link>
           </p>
         </Card>
 
-        <Card className="lg:col-span-5 p-6 space-y-4 bg-teal-soft/50 dark:bg-[#0B2A2B]">
+        <Card className="lg:col-span-5 p-6 space-y-4 border-transparent bg-doc-passbook/55 text-[#1F3560] dark:border-paper/10 dark:bg-[#1B1A18] dark:text-paper/80 lg:mt-24">
           <h2 className="text-base font-extrabold text-teal-deep dark:text-white flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-teal-primary dark:text-mint" aria-hidden="true" />
             {t('auth.secureTitle')}
@@ -284,7 +284,7 @@ export function RegisterPage() {
       <div className="max-w-lg mx-auto px-4 py-12">
         <Card className="p-6 sm:p-8 space-y-5">
           <div>
-            <h1 className="text-2xl font-extrabold text-teal-deep dark:text-white">{t('auth.registerTitle')}</h1>
+            <h1 className="display dot-end text-[2.2rem] sm:text-[2.8rem] text-ink dark:text-paper">{t('auth.registerTitle')}</h1>
             <p className="text-sm text-muted-foreground mt-1">{t('auth.registerSubtitle')}</p>
           </div>
           {error && (
@@ -324,7 +324,7 @@ export function RegisterPage() {
           </form>
           <p className="text-sm text-center text-muted-foreground">
             {t('auth.hasAccount')}{' '}
-            <Link to="/login" className="font-bold text-teal-primary hover:underline dark:text-mint">
+            <Link to="/login" className="font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
               {t('nav.login')}
             </Link>
           </p>
@@ -358,12 +358,12 @@ export function ForgotPasswordPage() {
     <PublicLayout>
       <div className="max-w-md mx-auto px-4 py-14">
         <Card className="p-6 sm:p-8 space-y-5">
-          <Link to="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-primary hover:underline dark:text-mint">
+          <Link to="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             {t('nav.login')}
           </Link>
           <div>
-            <h1 className="text-2xl font-extrabold text-teal-deep dark:text-white">{t('auth.forgotTitle')}</h1>
+            <h1 className="display dot-end text-[2.2rem] sm:text-[2.8rem] text-ink dark:text-paper">{t('auth.forgotTitle')}</h1>
             <p className="text-sm text-muted-foreground mt-1">{t('auth.forgotSubtitle')}</p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -432,12 +432,12 @@ export function ResetPasswordPage() {
     <PublicLayout>
       <div className="max-w-md mx-auto px-4 py-14">
         <Card className="p-6 sm:p-8 space-y-5">
-          <Link to="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-primary hover:underline dark:text-mint">
+          <Link to="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             {t('nav.login')}
           </Link>
           <div>
-            <h1 className="text-2xl font-extrabold text-teal-deep dark:text-white">{t('auth.resetTitle')}</h1>
+            <h1 className="display dot-end text-[2.2rem] sm:text-[2.8rem] text-ink dark:text-paper">{t('auth.resetTitle')}</h1>
             <p className="text-sm text-muted-foreground mt-1">{t('auth.resetSubtitle')}</p>
           </div>
           {!linkValid ? (

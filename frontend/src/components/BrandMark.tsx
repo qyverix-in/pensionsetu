@@ -3,65 +3,33 @@ import { cn } from '@/lib/utils';
 interface BrandMarkProps {
   className?: string;
   showWordmark?: boolean;
+  /** For use on an ink background. */
   inverted?: boolean;
 }
 
+/**
+ * PensionSetu in the Qyverix family style: a line-drawn bridge ("setu") with a vermilion
+ * keystone, and the product name with its second half in vermilion (as BusinessOS does).
+ */
 export function BrandMark({ className, showWordmark = true, inverted = false }: BrandMarkProps) {
+  const ink = inverted ? '#F1EEE6' : 'currentColor';
   return (
-    <span className={cn('inline-flex items-center gap-2 sm:gap-2.5 select-none shrink-0', className)}>
-      <svg
-        width="32"
-        height="32"
-        viewBox="0 0 64 64"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0 sm:w-9 sm:h-9"
-      >
-        <rect
-          width="64"
-          height="64"
-          rx="16"
-          fill={inverted ? '#FFFFFF' : '#083B3C'}
-        />
-        <path
-          d="M12 41C16 25 24 19 32 19C40 19 48 25 52 41"
-          stroke={inverted ? '#087F78' : '#A6E4D3'}
-          strokeWidth="5"
-          strokeLinecap="round"
-        />
-        <path
-          d="M10 41H54"
-          stroke="#FFAA6A"
-          strokeWidth="4.2"
-          strokeLinecap="round"
-        />
-        <path
-          d="M22 41V31M32 41V21M42 41V31"
-          stroke={inverted ? '#083B3C' : '#A6E4D3'}
-          strokeWidth="3"
-          strokeLinecap="round"
-          opacity="0.9"
-        />
-        <circle cx="32" cy="14" r="3.6" fill="#FFAA6A" />
+    <span
+      className={cn(
+        'inline-flex items-center gap-2 select-none shrink-0',
+        inverted ? 'text-paper' : 'text-ink dark:text-paper',
+        className,
+      )}
+    >
+      <svg width="30" height="30" viewBox="0 0 64 64" fill="none" aria-hidden="true" className="shrink-0">
+        <path d="M9 47C13 29 21.5 21 32 21C42.5 21 51 29 55 47" stroke={ink} strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M5 47H59" stroke={ink} strokeWidth="5.5" strokeLinecap="round" />
+        <path d="M21 47V35M32 47V30M43 47V35" stroke={ink} strokeWidth="4" strokeLinecap="round" />
+        <circle cx="32" cy="11" r="5" fill="#E2452A" />
       </svg>
       {showWordmark && (
-        <span className="flex flex-col leading-none">
-          <span
-            className={cn(
-              'text-[1.08rem] font-extrabold tracking-tight',
-              inverted ? 'text-white' : 'text-teal-deep dark:text-white',
-            )}
-          >
-            Pension<span className={inverted ? 'text-mint' : 'text-teal-primary dark:text-mint'}>Setu</span>
-          </span>
-          <span
-            className={cn(
-              'text-[0.65rem] font-semibold tracking-wide uppercase mt-0.5',
-              inverted ? 'text-mint/85' : 'text-teal-primary/80 dark:text-mint/70',
-            )}
-          >
-            Digital NPS Onboarding
-          </span>
+        <span className="text-[1.15rem] font-semibold leading-none tracking-[-0.03em]">
+          Pension<span className="text-verm">Setu</span>
         </span>
       )}
     </span>

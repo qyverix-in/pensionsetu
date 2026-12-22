@@ -31,7 +31,7 @@ export function LanguageSwitcher({
       role="group"
       aria-label="Language selection"
       className={cn(
-        'inline-flex items-center rounded-xl border border-border bg-white p-0.5 dark:bg-[#0B2A2B]',
+        'inline-flex items-center rounded-xl border border-border bg-paper-sheet p-0.5 dark:bg-[#1B1A18]',
         className,
       )}
     >

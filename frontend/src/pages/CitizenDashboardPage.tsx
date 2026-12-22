@@ -166,7 +166,7 @@ export function CitizenDashboardPage() {
                   {t(`status.${app.status}`, app.status)}
                 </span>
                 <p className="text-xs text-muted-foreground pt-1">
-                  {t('dashboard.refNumber')}: <strong className="text-ink dark:text-white">{app.reference_number}</strong>
+                  {t('dashboard.refNumber')}: <strong className="font-mono font-medium tracking-[0.04em] text-ink dark:text-white">{app.reference_number}</strong>
                 </p>
                 {app.pran && (
                   <p className="text-xs text-emerald-700 dark:text-emerald-300 font-bold">
@@ -187,7 +187,7 @@ export function CitizenDashboardPage() {
                 </div>
                 <Link
                   to={`/fix-before-submit/${app.uuid}`}
-                  className="text-xs font-bold text-teal-primary hover:underline dark:text-mint inline-flex items-center gap-1"
+                  className="text-xs font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper inline-flex items-center gap-1"
                 >
                   {t('dashboard.fixNow')}
                   <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -242,11 +242,11 @@ export function CitizenDashboardPage() {
                     {(data?.applications ?? []).map((item) => (
                       <div
                         key={item.uuid}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-ivory/60 p-3.5 dark:bg-[#0B2A2B]"
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-ivory/60 p-3.5 dark:bg-[#1B1A18]"
                       >
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-bold text-teal-deep dark:text-white">{item.reference_number}</span>
+                            <span className="font-mono text-sm font-medium tracking-[0.04em] text-teal-deep dark:text-white">{item.reference_number}</span>
                             <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-bold', statusColorClass(item.status))}>
                               {t(`status.${item.status}`, item.status)}
                             </span>
@@ -322,7 +322,7 @@ export function CitizenDashboardPage() {
                       <button
                         type="button"
                         onClick={() => markRead.mutate()}
-                        className="text-xs font-semibold text-teal-primary hover:underline dark:text-mint"
+                        className="text-xs font-semibold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper"
                       >
                         {t('dashboard.markAllRead')}
                       </button>
@@ -338,7 +338,7 @@ export function CitizenDashboardPage() {
                           className={cn(
                             'rounded-xl border p-3 text-xs space-y-1',
                             n.read_at
-                              ? 'border-border bg-white/60 dark:bg-[#092324]'
+                              ? 'border-border bg-white/60 dark:bg-[#1B1A18]'
                               : 'border-mint bg-teal-soft/70 dark:bg-teal-deep/60',
                           )}
                         >
@@ -356,7 +356,7 @@ export function CitizenDashboardPage() {
                 </Card>
 
                 {/* Accessibility & Help Card */}
-                <Card className="p-5 space-y-3 bg-teal-soft/50 dark:bg-[#0B2A2B]">
+                <Card className="p-5 space-y-3 bg-teal-soft/50 dark:bg-[#1B1A18]">
                   <h3 className="text-sm font-extrabold text-teal-deep dark:text-white flex items-center gap-2">
                     <Settings className="h-4 w-4 text-teal-primary dark:text-mint" aria-hidden="true" />
                     {t('dashboard.preferences')}

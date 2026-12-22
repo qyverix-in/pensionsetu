@@ -4,27 +4,27 @@ import { Slot } from '@radix-ui/react-slot';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 touch-target',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[5px] text-sm font-semibold transition-colors duration-150 ease-out focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-orange focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-50 touch-target',
   {
     variants: {
       variant: {
         primary:
-          'bg-teal-deep text-white hover:bg-teal-primary active:scale-[0.99] shadow-sm dark:bg-mint dark:text-teal-deep dark:hover:bg-white',
+          'bg-ink text-paper hover:bg-black dark:bg-paper dark:text-ink dark:hover:bg-paper-sheet',
         secondary:
-          'bg-teal-primary text-white hover:bg-teal-hover active:scale-[0.99] shadow-sm',
+          'bg-[#2B2925] text-paper hover:bg-ink dark:bg-[#3A3833] dark:hover:bg-[#4A4740]',
         accent:
-          'bg-accent-orange text-teal-deep hover:bg-accent-amber active:scale-[0.99] shadow-sm',
+          'bg-verm text-white hover:bg-verm-ink',
         outline:
-          'border border-teal-deep/25 bg-white text-teal-deep hover:bg-teal-soft dark:border-mint/30 dark:bg-transparent dark:text-mint dark:hover:bg-white/10',
+          'border border-ink/25 bg-transparent text-ink hover:border-ink/60 hover:bg-paper-sheet dark:border-paper/25 dark:text-paper dark:hover:border-paper/60 dark:hover:bg-white/5',
         ghost:
-          'text-ink hover:bg-teal-soft/80 dark:text-[#EEF7F5] dark:hover:bg-white/10',
+          'text-ink hover:bg-paper-2 dark:text-paper dark:hover:bg-white/10',
         danger:
-          'bg-rose-700 text-white hover:bg-rose-800 active:scale-[0.99] shadow-sm',
+          'bg-[#C2321B] text-white hover:bg-[#9E2814]',
       },
       size: {
-        sm: 'h-9 px-3.5 text-xs rounded-lg',
+        sm: 'h-9 px-3.5 text-xs',
         md: 'h-11 px-5 text-sm',
-        lg: 'h-12 px-6 text-base',
+        lg: 'h-12 px-6 text-[0.95rem]',
         icon: 'h-10 w-10 p-0',
       },
     },
@@ -60,7 +60,7 @@ export const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDi
     <div
       ref={ref}
       className={cn(
-        'rounded-2xl border border-border bg-card text-card-foreground shadow-card',
+        'rounded-[6px] border border-border bg-card text-card-foreground',
         className,
       )}
       {...props}
@@ -74,7 +74,7 @@ export const CardHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDiv
 );
 
 export const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => (
-  <h3 className={cn('text-lg font-bold tracking-tight text-teal-deep dark:text-white', className)} {...props} />
+  <h3 className={cn('text-lg font-semibold tracking-tight text-ink dark:text-paper', className)} {...props} />
 );
 
 export const CardContent = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
@@ -86,7 +86,7 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
     <input
       ref={ref}
       className={cn(
-        'flex h-11 w-full rounded-xl border border-input bg-white px-3.5 py-2 text-sm text-ink shadow-xs transition-colors placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-primary disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#0A292A] dark:text-[#EEF7F5]',
+        'flex h-11 w-full rounded-[5px] border border-input bg-paper-sheet px-3.5 py-2 text-base text-ink transition-colors placeholder:text-mute/90 focus-visible:outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-accent-orange/70 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#1B1A18] dark:text-paper dark:focus-visible:border-paper',
         className,
       )}
       {...props}
@@ -100,7 +100,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTML
     <textarea
       ref={ref}
       className={cn(
-        'flex min-h-[90px] w-full rounded-xl border border-input bg-white px-3.5 py-2.5 text-sm text-ink shadow-xs placeholder:text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-primary disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#0A292A] dark:text-[#EEF7F5]',
+        'flex min-h-[90px] w-full rounded-[5px] border border-input bg-paper-sheet px-3.5 py-2.5 text-base text-ink placeholder:text-mute/90 focus-visible:outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-accent-orange/70 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#1B1A18] dark:text-paper dark:focus-visible:border-paper',
         className,
       )}
       {...props}
@@ -114,7 +114,7 @@ export const SelectInput = React.forwardRef<HTMLSelectElement, React.SelectHTMLA
     <select
       ref={ref}
       className={cn(
-        'flex h-11 w-full rounded-xl border border-input bg-white px-3.5 py-2 text-sm text-ink shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-primary disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#0A292A] dark:text-[#EEF7F5]',
+        'flex h-11 w-full rounded-[5px] border border-input bg-paper-sheet px-3.5 py-2 text-base text-ink focus-visible:outline-none focus-visible:border-ink focus-visible:ring-2 focus-visible:ring-accent-orange/70 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-[#1B1A18] dark:text-paper dark:focus-visible:border-paper',
         className,
       )}
       {...props}
@@ -127,7 +127,7 @@ SelectInput.displayName = 'SelectInput';
 
 export const Label = ({ className, ...props }: React.LabelHTMLAttributes<HTMLLabelElement>) => (
   <label
-    className={cn('text-sm font-semibold text-teal-deep dark:text-mint/95 block mb-1.5', className)}
+    className={cn('text-sm font-medium text-ink dark:text-paper/90 block mb-1.5', className)}
     {...props}
   />
 );
@@ -140,18 +140,18 @@ export const Badge = ({
   variant?: 'default' | 'teal' | 'mint' | 'orange' | 'danger' | 'success' | 'neutral';
 }) => {
   const styles: Record<string, string> = {
-    default: 'bg-teal-soft text-teal-deep border-mint dark:bg-teal-deep dark:text-mint dark:border-teal-primary',
-    teal: 'bg-teal-deep text-white border-teal-deep dark:bg-mint dark:text-teal-deep',
-    mint: 'bg-mint/45 text-teal-deep border-mint dark:bg-mint/20 dark:text-mint dark:border-mint/30',
-    orange: 'bg-accent-orange/25 text-[#6D350A] border-accent-orange/60 dark:bg-accent-orange/20 dark:text-accent-orange',
-    danger: 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/60 dark:text-rose-200 dark:border-rose-800',
-    success: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-200 dark:border-emerald-800',
-    neutral: 'bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700',
+    default: 'bg-paper-2 text-ink border-ink/15 dark:bg-white/5 dark:text-paper dark:border-paper/20',
+    teal: 'bg-ink text-paper border-ink dark:bg-paper dark:text-ink dark:border-paper',
+    mint: 'bg-doc-pran text-doc-pran-ink border-doc-pran-ink/25 dark:bg-doc-pran/15 dark:text-doc-pran dark:border-doc-pran/30',
+    orange: 'bg-doc-note text-doc-note-ink border-doc-note-ink/25 dark:bg-doc-note/15 dark:text-doc-note dark:border-doc-note/30',
+    danger: 'bg-doc-form text-[#9E2814] border-[#9E2814]/25 dark:bg-[#C2321B]/15 dark:text-[#F4B5A8] dark:border-[#C2321B]/40',
+    success: 'bg-doc-pran text-[#0F5C3E] border-[#147A52]/30 dark:bg-[#147A52]/15 dark:text-[#9FD9BF] dark:border-[#147A52]/40',
+    neutral: 'bg-paper-2 text-mute border-ink/10 dark:bg-white/5 dark:text-paper/75 dark:border-paper/15',
   };
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-semibold leading-5',
+        'inline-flex items-center gap-1.5 rounded-[4px] border px-2 py-0.5 text-xs font-medium leading-5',
         styles[variant],
         className,
       )}
@@ -162,7 +162,7 @@ export const Badge = ({
 
 export const FieldError = ({ message }: { message?: string | null }) =>
   message ? (
-    <p role="alert" className="mt-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300">
+    <p role="alert" className="mt-1.5 text-sm font-medium text-[#B8301A] dark:text-[#F4B5A8]">
       {message}
     </p>
   ) : null;
@@ -180,10 +180,10 @@ export const ProgressBar = ({ value, className, label }: { value: number; classN
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label || 'Progress'}
-      className={cn('h-2.5 w-full overflow-hidden rounded-full bg-teal-deep/10 dark:bg-white/10', className)}
+      className={cn('h-2 w-full overflow-hidden rounded-[2px] bg-ink/10 dark:bg-white/10', className)}
     >
       <div
-        className="h-full rounded-full bg-teal-primary transition-all duration-500 ease-out dark:bg-mint"
+        className="h-full rounded-[2px] bg-ink transition-all duration-500 ease-out dark:bg-paper"
         style={{ width: `${clamped}%` }}
       />
     </div>
@@ -209,14 +209,14 @@ export const ToggleSwitch = ({
     aria-label={label}
     onClick={() => onChange(!checked)}
     className={cn(
-      'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-orange',
-      checked ? 'bg-teal-primary dark:bg-mint' : 'bg-teal-deep/20 dark:bg-white/20',
+      'relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-accent-orange focus-visible:ring-offset-2',
+      checked ? 'border-ink bg-ink dark:border-paper dark:bg-paper' : 'border-ink/45 bg-paper-2 dark:border-paper/40 dark:bg-white/5',
     )}
   >
     <span
       className={cn(
-        'pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform dark:bg-teal-deep',
-        checked ? 'translate-x-5' : 'translate-x-0.5',
+        'pointer-events-none inline-block h-5 w-5 transform rounded-full transition-transform duration-200 ease-out',
+        checked ? 'translate-x-[1.35rem] bg-paper dark:bg-ink' : 'translate-x-[0.2rem] bg-ink/55 dark:bg-paper/60',
       )}
     />
   </button>

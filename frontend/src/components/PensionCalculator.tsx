@@ -172,7 +172,7 @@ export function PensionCalculator() {
         type="button"
         aria-expanded={showMore}
         onClick={() => setShowMore((s) => !s)}
-        className="inline-flex min-h-[44px] items-center text-base font-bold text-teal-primary underline-offset-4 hover:underline dark:text-mint"
+        className="inline-flex min-h-[44px] items-center text-base font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm underline-offset-4 dark:text-paper"
       >
         {showMore ? t('calc.fewer') : t('calc.more')}
       </button>
@@ -186,7 +186,7 @@ export function PensionCalculator() {
         </div>
       )}
 
-      <div aria-live="polite" className="rounded-2xl bg-teal-deep p-5 text-white dark:bg-[#0B2A2B]">
+      <div aria-live="polite" className="rounded-2xl bg-teal-deep p-5 text-white dark:bg-[#1B1A18]">
         <p className="text-sm font-semibold text-mint">{t('calc.resultLead', { years: out.years })}</p>
         <p className="mt-1 text-3xl font-extrabold">{inr(out.monthlyPension, lang)} <span className="text-base font-semibold text-mint">{t('calc.perMonth')}</span></p>
         <p className="text-sm text-mint/90">{t('calc.todayMoney', { amount: inr(out.monthlyPensionToday, lang) })}</p>

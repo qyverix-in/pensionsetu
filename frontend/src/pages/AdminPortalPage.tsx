@@ -22,7 +22,7 @@ import { Button, Card, CardHeader, CardTitle, CardContent, Badge, SelectInput, S
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime, safeDownloadBlob, statusColorClass, cn } from '@/lib/utils';
 
-const PIE_COLORS = ['#083B3C', '#087F78', '#FFAA6A', '#A6E4D3'];
+const PIE_COLORS = ['#121110', '#E2452A', '#2F4F8A', '#3F6A45'];
 
 export function AdminPortalPage() {
   const { t, i18n } = useTranslation();
@@ -264,7 +264,7 @@ export function AdminPortalPage() {
                         <XAxis dataKey="rule_code" tick={{ fontSize: 9 }} angle={-20} textAnchor="end" interval={0} height={66} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#087F78" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="count" fill="#2B2925" radius={[2, 2, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </CardContent>
@@ -304,7 +304,7 @@ export function AdminPortalPage() {
                         <XAxis dataKey="step" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} />
                         <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#FFAA6A" radius={[4, 4, 0, 0]} />
+                        <Bar dataKey="count" fill="#E2452A" radius={[2, 2, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </CardContent>
@@ -544,7 +544,7 @@ export function AdminPortalPage() {
                     <p className="font-mono font-bold text-teal-deep dark:text-white">{s.key}</p>
                     <p className="text-muted-foreground">{s.description}</p>
                   </div>
-                  <code className="rounded-lg bg-ivory border border-border px-2.5 py-1 dark:bg-[#0B2A2B]">
+                  <code className="rounded-lg bg-ivory border border-border px-2.5 py-1 dark:bg-[#1B1A18]">
                     {JSON.stringify(s.value)}
                   </code>
                 </div>

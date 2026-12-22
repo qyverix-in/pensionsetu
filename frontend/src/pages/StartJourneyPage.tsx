@@ -221,7 +221,7 @@ export function StartJourneyPage() {
           <div className="space-y-3">
             <BigChoice icon={CheckCircle2} title={t('start.pran.yes')} desc={t('start.pran.yesDesc')} onClick={() => { setJourney('existing_pran'); go('existing'); }} />
             <BigChoice icon={ArrowRight} title={t('start.pran.no')} desc={t('start.pran.noDesc')} onClick={() => go('bank')} />
-            <details className="rounded-xl border border-border bg-ivory/70 p-3 text-sm dark:bg-[#0B2A2B]">
+            <details className="rounded-xl border border-border bg-ivory/70 p-3 text-sm dark:bg-[#1B1A18]">
               <summary className="cursor-pointer font-bold text-teal-deep dark:text-mint">
                 <HelpCircle className="mr-1 inline h-4 w-4" aria-hidden="true" />
                 {t('start.pran.unsure')}
@@ -241,7 +241,7 @@ export function StartJourneyPage() {
               onClick={() => choose('tatkal', 'bank_kyc')}
             />
             <BigChoice icon={ArrowRight} title={t('start.bank.no')} desc={t('start.bank.noDesc')} onClick={() => go('kyc')} />
-            <details className="rounded-xl border border-border bg-ivory/70 p-3 text-sm dark:bg-[#0B2A2B]">
+            <details className="rounded-xl border border-border bg-ivory/70 p-3 text-sm dark:bg-[#1B1A18]">
               <summary className="cursor-pointer font-bold text-teal-deep dark:text-mint">
                 <HelpCircle className="mr-1 inline h-4 w-4" aria-hidden="true" />
                 {t('start.bank.whatIs')}
@@ -266,7 +266,7 @@ export function StartJourneyPage() {
             ))}
             <p className="text-sm text-muted-foreground">
               {t('start.kycAltHint')}{' '}
-              <Link to="/help" className="font-bold text-teal-primary hover:underline dark:text-mint">
+              <Link to="/help" className="font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
                 {t('nav.help')}
               </Link>
             </p>
@@ -284,7 +284,7 @@ export function StartJourneyPage() {
             </Button>
             <p className="text-center text-sm">
               {t('start.haveAccount')}{' '}
-              <Link to={`/login?next=${encodeURIComponent('/start?journey=existing_pran')}`} className="font-bold text-teal-primary hover:underline dark:text-mint">
+              <Link to={`/login?next=${encodeURIComponent('/start?journey=existing_pran')}`} className="font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper">
                 {t('nav.login')}
               </Link>
             </p>
@@ -397,7 +397,7 @@ export function StartJourneyPage() {
                 {t('start.haveAccount')}{' '}
                 <Link
                   to={`/login?next=${encodeURIComponent(`/start?journey=${journey}&kyc=${kyc}`)}`}
-                  className="font-bold text-teal-primary hover:underline dark:text-mint"
+                  className="font-bold text-ink underline decoration-verm/50 decoration-[1.5px] underline-offset-4 hover:decoration-verm dark:text-paper"
                 >
                   {t('nav.login')}
                 </Link>

@@ -154,8 +154,8 @@ export function EvaluationPage() {
                     <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
                     <Tooltip />
                     <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="Baseline" fill="#94A3B8" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="PensionSetu" fill="#087F78" radius={[4, 4, 0, 0]} />
+                    <Bar dataKey="Baseline" fill="#8D877C" radius={[2, 2, 0, 0]} />
+                    <Bar dataKey="PensionSetu" fill="#121110" radius={[2, 2, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>

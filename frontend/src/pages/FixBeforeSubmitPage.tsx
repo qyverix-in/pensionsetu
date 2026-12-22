@@ -151,7 +151,7 @@ export function FixBeforeSubmitPage() {
 
                         {(item.expected_value || item.actual_value) && (
                           <div className="grid sm:grid-cols-2 gap-2 pt-1 text-xs">
-                            <div className="rounded-lg bg-ivory border border-border px-3 py-2 dark:bg-[#0B2A2B]">
+                            <div className="rounded-lg bg-ivory border border-border px-3 py-2 dark:bg-[#1B1A18]">
                               <span className="text-[10px] font-bold uppercase text-muted-foreground block">Document / Expected</span>
                               <strong className="text-teal-deep dark:text-mint">{item.expected_value || '—'}</strong>
                             </div>
