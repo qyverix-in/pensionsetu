@@ -11,6 +11,8 @@ use App\Models\ReviewComment;
 use App\Models\ValidationResult;
 use App\Services\Notifications\NotificationService;
 use App\Services\Security\AuditLogger;
+use App\Services\Validation\ValidationEngine;
+use App\Support\ApplicationStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,8 +58,6 @@ class OfficerController extends Controller
                 'open_flags' => $openFlags,
                 'priority' => $a->activeAssignment?->priority ?? 'normal',
                 'assigned_officer' => $a->activeAssignment?->officer?->name,
-                'is_demo' => (bool) $a->is_demo,
-                'demo_scenario' => $a->demo_scenario,
                 'updated_at' => $a->updated_at?->toIso8601String(),
             ];
         });
@@ -71,7 +71,7 @@ class OfficerController extends Controller
                 'assigned' => $sorted->count(),
                 'pending_review' => $sorted->whereIn('status', ['under_officer_review', 'submitted'])->count(),
                 'correction_open' => $sorted->where('status', 'correction_required')->count(),
-                'approved' => $sorted->where('status', 'demo_registration_completed')->count(),
+                'approved' => $sorted->whereIn('status', [ApplicationStatus::COMPLETED, ApplicationStatus::READY_TO_SUBMIT])->count(),
             ],
             'cases' => $sorted,
         ]);
@@ -93,15 +93,40 @@ class OfficerController extends Controller
         Gate::authorize('review', $app);
 
         $data = $request->validate([
-            'action' => ['required', 'in:request_correction,request_replacement,approve_demo,return_clarification,resolve_flag,add_comment'],
+            'action' => ['required', 'in:request_correction,request_replacement,approve,return_clarification,resolve_flag,add_comment'],
             'comment' => ['nullable', 'string', 'max:1000'],
             'visibility' => ['nullable', 'in:citizen,internal'],
-            'field_path' => ['nullable', 'string', 'max:80'],
+            'field_path' => ['nullable', 'string', 'max:80', 'regex:/^[a-z_]+(\.[a-z_]+)*$/'],
             'step_number' => ['nullable', 'integer', 'min:1', 'max:10'],
             'validation_result_id' => ['nullable', 'integer'],
         ]);
 
         $officer = $request->user();
+
+        if (!ApplicationStatus::officerActionAllowed($data['action'], $app->status)) {
+            return response()->json([
+                'message' => "Action '{$data['action']}' is not allowed while the application is '{$app->status}'.",
+            ], 409);
+        }
+
+        if ($data['action'] === 'approve') {
+            $open = ValidationEngine::blockingIssues(
+                $app->validationResults()->get()->map(fn ($r) => $r->toArray())->all()
+            );
+            if (!empty($open)) {
+                return response()->json([
+                    'message' => 'Resolve or verify all open blocking flags before approving.',
+                    'open_flags' => array_map(fn ($r) => ['id' => $r['id'], 'rule_code' => $r['rule_code'], 'message' => $r['message_en']], $open),
+                ], 422);
+            }
+        }
+
+        if (in_array($data['action'], ['request_correction', 'request_replacement', 'return_clarification'], true) && empty(trim((string) ($data['comment'] ?? '')))) {
+            return response()->json([
+                'message' => 'The given data was invalid.',
+                'errors' => ['comment' => ['Explain to the applicant what needs to change.']],
+            ], 422);
+        }
 
         DB::transaction(function () use ($app, $data, $officer) {
             $prevStatus = $app->status;
@@ -165,27 +190,24 @@ class OfficerController extends Controller
                     $data['comment'] ?: 'దయచేసి మీ దరఖాస్తుపై వివరణ అందించండి.',
                     $data['comment'] ?: 'कृपया अपने आवेदन पर स्पष्टीकरण दें।'
                 );
-            } elseif ($data['action'] === 'approve_demo') {
-                $pran = $app->demo_pran ?: 'DEMO-PRAN-' . strtoupper(substr(hash('sha256', $app->reference_number), 0, 6));
-                $app->update([
-                    'status' => 'demo_registration_completed',
-                    'demo_pran' => $pran,
-                    'completed_at' => now(),
-                    'last_saved_at' => now(),
-                ]);
+            } elseif ($data['action'] === 'approve') {
+                // Officer verification clears the case for payment. The PRAN is only requested
+                // from the CRA once the initial contribution is received (see submitAndPay).
+                $app->update(['status' => ApplicationStatus::READY_TO_SUBMIT, 'last_saved_at' => now()]);
                 OfficerAssignment::where('application_id', $app->id)
                     ->where('status', 'active')
                     ->update(['status' => 'completed', 'completed_at' => now()]);
-                $app->correctionRequests()->where('status', 'open')->update(['status' => 'verified', 'resolved_at' => now()]);
+                $app->correctionRequests()->whereIn('status', ['open', 'citizen_updated'])->update(['status' => 'verified', 'resolved_at' => now()]);
                 NotificationService::notifyCitizen(
                     $app,
-                    'approved_demo',
-                    'Demo verification approved',
-                    'డెమో ధృవీకరణ ఆమోదించబడింది',
-                    'डेमो सत्यापन स्वीकृत हुआ',
-                    "Verification officer approved demo case {$app->reference_number}. Demo PRAN: {$pran}.",
-                    "అధికారి మీ డెమో దరఖాస్తు {$app->reference_number} ను ఆమోదించారు. PRAN: {$pran}.",
-                    "अधिकारी ने डेमो आवेदन {$app->reference_number} को स्वीकृत किया। PRAN: {$pran}।"
+                    'officer_approved',
+                    'Verification approved',
+                    'ధృవీకరణ ఆమోదించబడింది',
+                    'सत्यापन स्वीकृत हुआ',
+                    "Your application {$app->reference_number} has been verified. Complete your initial contribution to receive your PRAN.",
+                    "మీ దరఖాస్తు {$app->reference_number} ధృవీకరించబడింది. PRAN పొందడానికి మొదటి చందాను చెల్లించండి.",
+                    "आपका आवेदन {$app->reference_number} सत्यापित हो गया है। PRAN प्राप्त करने के लिए प्रारंभिक अंशदान जमा करें।",
+                    "/onboarding/{$app->uuid}?step=10"
                 );
             }
 

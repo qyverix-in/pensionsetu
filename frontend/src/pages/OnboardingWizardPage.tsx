@@ -8,7 +8,6 @@ import {
   ArrowLeft,
   ArrowRight,
   Save,
-  WifiOff,
   Download,
   ShieldCheck,
   Building2,
@@ -23,6 +22,8 @@ import { AppShell } from '@/components/AppShell';
 import { DocumentScanner } from '@/components/DocumentScanner';
 import { ReadAloudBar } from '@/components/ReadAloudBar';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { SimulatedBadge } from '@/components/SimulatedBadge';
+import { IssueCards, useInvalidFields } from '@/components/IssueCards';
 import {
   Button,
   Card,
@@ -39,23 +40,26 @@ import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { useNetwork } from '@/contexts/NetworkContext';
 import { setAppLanguage } from '@/i18n';
 import { calculateAge, formatDateTime, safeDownloadBlob, cn } from '@/lib/utils';
-import type { ApplicationData, AppLang } from '@/types';
+import type { ApplicationData, AppLang, SubmissionBlocker } from '@/types';
 
 const KYC_ROUTES = [
-  { key: 'aadhaar_otp', desc: 'Fastest simulated flow — avoids duplicate ID & address uploads.' },
-  { key: 'digilocker', desc: 'Simulated consent-based pull from DigiLocker sandbox.' },
-  { key: 'ckyc', desc: 'Simulated lookup using Central KYC demo registry.' },
-  { key: 'bank_kyc', desc: 'Simulated bank-assisted KYC — requests sample ID, photo & signature.' },
-  { key: 'manual_upload', desc: 'Upload fictional specimen documents for full local OCR scanning.' },
+  { key: 'aadhaar_otp', desc: 'Verify with your Aadhaar number or VID — no ID or address proof upload needed.' },
+  { key: 'digilocker', desc: 'Share verified documents from your DigiLocker account with your consent.' },
+  { key: 'ckyc', desc: 'Use your existing 14-digit Central KYC (CKYC) number.' },
+  { key: 'bank_kyc', desc: 'Use the KYC already completed with your bank; upload ID, photo and signature.' },
+  { key: 'manual_upload', desc: 'Upload your ID, address and bank proof for review by a verification officer.' },
 ] as const;
 
-const DEMO_IFSC_HINTS = [
-  'DEMO0001024',
-  'DEMO0002048',
-  'DEMO0003096',
-  'DEMO0004128',
-  'DEMO0005256',
-];
+const KYC_REFERENCE: Record<string, { label: string; placeholder: string; maxLength: number } | undefined> = {
+  aadhaar_otp: { label: 'Aadhaar number or Virtual ID', placeholder: 'XXXX XXXX XXXX', maxLength: 19 },
+  ckyc: { label: 'CKYC number', placeholder: '14-digit CKYC number', maxLength: 14 },
+  bank_kyc: { label: 'Bank customer ID (optional)', placeholder: 'As printed on your passbook', maxLength: 40 },
+};
+
+type PublicConfig = {
+  fund_managers?: Array<{ code: string; name: string }>;
+  min_contribution?: number;
+};
 
 export function OnboardingWizardPage() {
   const { uuid } = useParams();
@@ -64,7 +68,7 @@ export function OnboardingWizardPage() {
   const { t, i18n } = useTranslation();
   const qc = useQueryClient();
   const { settings, update: updateA11y } = useAccessibility();
-  const { effectiveOnline, simulatedOffline, setSimulatedOffline, setLastServerCheckpoint } = useNetwork();
+  const { effectiveOnline, setLastServerCheckpoint } = useNetwork();
   const lang = (i18n.language?.slice(0, 2) || 'en') as AppLang;
 
   const [activeUuid, setActiveUuid] = useState<string | null>(uuid ?? null);
@@ -78,8 +82,8 @@ export function OnboardingWizardPage() {
 
   // Form states across steps
   const [kycRoute, setKycRoute] = useState('manual_upload');
-  const [kycConsent, setKycConsent] = useState(true);
-  const [kycScenario, setKycScenario] = useState<'success' | 'invalid_otp' | 'expired' | 'record_unavailable'>('success');
+  const [kycConsent, setKycConsent] = useState(false);
+  const [kycReference, setKycReference] = useState('');
   const [kycResult, setKycResult] = useState<Record<string, unknown> | null>(null);
   const [kycBusy, setKycBusy] = useState(false);
 
@@ -94,11 +98,11 @@ export function OnboardingWizardPage() {
     marital_status: 'Single',
     occupation: 'Salaried',
     income_range: '2L–5L',
-    pan_reference: 'DEMO-PAN-0001',
+    pan_reference: '',
     pep_declaration: false,
     tax_resident_india_only: true,
-    fatca_declared: true,
-    ckyc_consent: true,
+    fatca_declared: false,
+    ckyc_consent: false,
   });
 
   const [permAddr, setPermAddr] = useState({
@@ -122,10 +126,10 @@ export function OnboardingWizardPage() {
   });
 
   const [bank, setBank] = useState({
-    ifsc_code: 'DEMO0001024',
-    bank_name: 'Deccan Citizen Demo Bank',
-    branch_name: 'Jubilee Hills Demo Branch',
-    account_number: '000011114821',
+    ifsc_code: '',
+    bank_name: '',
+    branch_name: '',
+    account_number: '',
     account_holder_name: '',
   });
   const [bankMsg, setBankMsg] = useState<string | null>(null);
@@ -147,9 +151,9 @@ export function OnboardingWizardPage() {
   const [pension, setPension] = useState({
     tier_i_enabled: true,
     tier_ii_enabled: false,
-    fund_manager_code: 'DEMO_PFM_A',
-    fund_manager_name: 'Sahyadri Demo Pension Fund (Illustrative)',
-    investment_choice: 'active' as 'auto' | 'active',
+    fund_manager_code: '',
+    fund_manager_name: '',
+    investment_choice: 'auto' as 'auto' | 'active',
     lifecycle_fund: 'LC50_Moderate',
     equity_pct: 50,
     corp_bond_pct: 30,
@@ -157,20 +161,27 @@ export function OnboardingWizardPage() {
     alt_assets_pct: 0,
     contribution_amount: 1000,
     contribution_frequency: 'monthly',
-    tax_residency_declared: true,
-    illustrative_disclaimer_accepted: true,
+    tax_residency_declared: false,
+    illustrative_disclaimer_accepted: false,
   });
 
   const [esignAccepted, setEsignAccepted] = useState(false);
-  const [payMethod, setPayMethod] = useState<'simulated_upi' | 'simulated_netbanking' | 'simulated_card'>('simulated_upi');
-  const [payScenario, setPayScenario] = useState<'success' | 'failure'>('success');
+  const [payMethod, setPayMethod] = useState<'upi' | 'netbanking' | 'card'>('upi');
   const [payBusy, setPayBusy] = useState(false);
   const [payFeedback, setPayFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [submitBlockers, setSubmitBlockers] = useState<SubmissionBlocker[] | null>(null);
+  // One idempotency key per payment attempt: reused for retries after network errors
+  // (so a lost response can never cause a second debit), rotated only after a definite outcome.
+  const payAttemptKeyRef = useRef<string | null>(null);
+  const { data: publicConfig } = useQuery<PublicConfig>({
+    queryKey: ['public-config'],
+    queryFn: () => api.get<PublicConfig>('/public/config'),
+    staleTime: 60 * 60 * 1000,
+  });
+  const fundManagers = publicConfig?.fund_managers ?? [];
+  const minContribution = publicConfig?.min_contribution ?? 500;
 
   useEffect(() => {
-    if (searchParams.get('simulateOffline') === '1') {
-      setSimulatedOffline(true);
-    }
     const qStep = Number(searchParams.get('step'));
     if (qStep >= 1 && qStep <= 10) setStep(qStep);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -184,10 +195,11 @@ export function OnboardingWizardPage() {
         return api.get(`/applications/${activeUuid}`);
       }
       const dash = await api.get<{ active_application: ApplicationData | null }>('/citizen/dashboard');
-      if (dash.active_application) {
+      if (dash.active_application && dash.active_application.status !== 'withdrawn') {
         setActiveUuid(dash.active_application.uuid);
         return api.get(`/applications/${dash.active_application.uuid}`);
       }
+      // Server resumes an existing application or creates one (one application per citizen).
       const created = await api.post<{ application: ApplicationData }>('/applications', { language: lang });
       setActiveUuid(created.application.uuid);
       return created;
@@ -195,6 +207,32 @@ export function OnboardingWizardPage() {
   });
 
   const app = appRes?.application;
+  const isLocked = app ? app.is_editable === false : false;
+  const [showPran, setShowPran] = useState(false);
+
+  // Tatkal applications get their PRAN through the short Tatkal flow, not this wizard.
+  useEffect(() => {
+    if (app && app.journey_type === 'tatkal' && !app.pran && app.is_editable !== false) {
+      navigate(`/tatkal/${app.uuid}`, { replace: true });
+    }
+  }, [app, navigate]);
+
+  // Tell the assistant which step the citizen is on (no personal data).
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('ps:assistant-context', { detail: { step } }));
+    return () => {
+      window.dispatchEvent(new CustomEvent('ps:assistant-context', { detail: null }));
+    };
+  }, [step]);
+
+  // Server-side pre-flight: exactly what still blocks submission (step 10 only).
+  const { data: submissionCheck, refetch: refetchSubmissionCheck } = useQuery<{ allowed: boolean; blockers: SubmissionBlocker[] }>({
+    queryKey: ['submission-check', activeUuid, app?.version],
+    queryFn: () => api.get(`/applications/${activeUuid}/submission-check`),
+    enabled: Boolean(activeUuid) && step === 10 && Boolean(app) && !isLocked,
+    staleTime: 0,
+  });
+  const blockers = submitBlockers ?? submissionCheck?.blockers ?? [];
 
   // Hydrate local form state once server record loads
   const hydratedUuidRef = useRef<string | null>(null);
@@ -203,6 +241,7 @@ export function OnboardingWizardPage() {
     hydratedUuidRef.current = app.uuid;
     setActiveUuid(app.uuid);
     setKycRoute(app.kyc_route || 'manual_upload');
+    setKycConsent(Boolean(app.consents?.some((c) => c.granted && !c.revoked_at)));
     setLastServerCheckpoint(app.last_saved_at || app.updated_at);
     if (!searchParams.get('step') && app.current_step >= 1 && app.current_step <= 10) {
       setStep(app.current_step);
@@ -221,8 +260,8 @@ export function OnboardingWizardPage() {
         income_range: app.profile?.income_range ?? '2L–5L',
         pep_declaration: Boolean(app.profile?.pep_declaration),
         tax_resident_india_only: app.profile?.tax_resident_india_only ?? true,
-        fatca_declared: app.profile?.fatca_declared ?? true,
-        ckyc_consent: app.profile?.ckyc_consent ?? true,
+        fatca_declared: app.profile?.fatca_declared ?? false,
+        ckyc_consent: app.profile?.ckyc_consent ?? false,
       }));
     }
     const perm = app.addresses?.find((a) => a.type === 'permanent');
@@ -253,8 +292,8 @@ export function OnboardingWizardPage() {
     if (app.bank_detail) {
       setBank((prev) => ({
         ...prev,
-        ifsc_code: app.bank_detail?.ifsc_code ?? 'DEMO0001024',
-        bank_name: app.bank_detail?.bank_name ?? 'Deccan Citizen Demo Bank',
+        ifsc_code: app.bank_detail?.ifsc_code ?? '',
+        bank_name: app.bank_detail?.bank_name ?? '',
         branch_name: app.bank_detail?.branch_name ?? '',
         account_holder_name: app.bank_detail?.account_holder_name ?? app.profile?.full_name ?? '',
       }));
@@ -281,8 +320,8 @@ export function OnboardingWizardPage() {
       setPension({
         tier_i_enabled: app.pension_preference.tier_i_enabled,
         tier_ii_enabled: app.pension_preference.tier_ii_enabled,
-        fund_manager_code: app.pension_preference.fund_manager_code ?? 'DEMO_PFM_A',
-        fund_manager_name: app.pension_preference.fund_manager_name ?? 'Sahyadri Demo Pension Fund (Illustrative)',
+        fund_manager_code: app.pension_preference.fund_manager_code ?? '',
+        fund_manager_name: app.pension_preference.fund_manager_name ?? '',
         investment_choice: app.pension_preference.investment_choice,
         lifecycle_fund: app.pension_preference.lifecycle_fund ?? 'LC50_Moderate',
         equity_pct: app.pension_preference.equity_pct,
@@ -322,7 +361,7 @@ export function OnboardingWizardPage() {
 
   const saveStep = useCallback(
     async (targetStep: number, markComplete = false, silent = false) => {
-      if (!activeUuid) return false;
+      if (!activeUuid || isLocked) return false;
       const payload = buildPayload(targetStep, markComplete);
       setErrorMsg(null);
 
@@ -350,15 +389,21 @@ export function OnboardingWizardPage() {
         if (err instanceof ApiError && err.isNetworkError) {
           pendingPayloadRef.current = payload;
           setSaveMessage('Network error — changes preserved safely in memory.');
-        } else {
-          setErrorMsg(err instanceof ApiError ? err.message : 'Unable to save step.');
+        } else if (err instanceof ApiError && err.status === 403) {
+          // Application became locked (e.g. submitted from another device): refresh to show read-only view.
+          pendingPayloadRef.current = null;
+          setErrorMsg(err.message);
+          void refetch();
+        } else if (!silent) {
+          // Background autosaves stay quiet about half-typed values; the explicit Save/Next reports them.
+          setErrorMsg(err instanceof ApiError ? firstFieldError(err) : 'Unable to save step.');
         }
         return false;
       } finally {
         if (!silent) setSaving(false);
       }
     },
-    [activeUuid, buildPayload, effectiveOnline, i18n.language, qc, setLastServerCheckpoint, t],
+    [activeUuid, buildPayload, effectiveOnline, i18n.language, isLocked, qc, refetch, setLastServerCheckpoint, t],
   );
 
   // Auto-sync pending in-memory edits when connection returns!
@@ -368,8 +413,27 @@ export function OnboardingWizardPage() {
     }
   }, [effectiveOnline, activeUuid, step, saveStep]);
 
+  // Real-time checks: quietly save a moment after typing stops on data-entry steps, so
+  // mismatches (e.g. birth year vs ID) are explained while the citizen is still on the field.
+  const autosaveSnapshotRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!app || isLocked || ![3, 4, 6, 7].includes(step)) return;
+    const snapshot = JSON.stringify({ step, profile, permAddr, corrAddr, sameAddr, bank, nominee, guardian });
+    if (autosaveSnapshotRef.current === null || !autosaveSnapshotRef.current.startsWith(`{"step":${step},`)) {
+      autosaveSnapshotRef.current = snapshot;
+      return;
+    }
+    if (autosaveSnapshotRef.current === snapshot) return;
+    const timer = window.setTimeout(() => {
+      autosaveSnapshotRef.current = snapshot;
+      void saveStep(step, false, true);
+    }, 1800);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, profile, permAddr, corrAddr, sameAddr, bank, nominee, guardian, app?.uuid, isLocked]);
+
   const goNext = async () => {
-    await saveStep(step, true);
+    if (!isLocked) await saveStep(step, true);
     if (step < 10) setStep((s) => s + 1);
   };
 
@@ -380,7 +444,7 @@ export function OnboardingWizardPage() {
   const handleVerifyKyc = async () => {
     if (!activeUuid) return;
     if (!kycConsent) {
-      setErrorMsg('Grant consent before simulated identity retrieval.');
+      setErrorMsg('Please give consent before we verify your identity.');
       return;
     }
     setKycBusy(true);
@@ -392,8 +456,7 @@ export function OnboardingWizardPage() {
         {
           provider: kycRoute,
           consent_granted: true,
-          scenario: kycScenario,
-          scenario_profile: app?.demo_scenario === 'dob-mismatch-lakshmi' ? 'lakshmi' : 'default',
+          reference: kycReference || undefined,
         },
       );
       setKycResult(res.result);
@@ -402,7 +465,7 @@ export function OnboardingWizardPage() {
       if (err instanceof ApiError && err.data && typeof err.data === 'object' && 'result' in err.data) {
         setKycResult((err.data as { result: Record<string, unknown> }).result);
       } else {
-        setErrorMsg(err instanceof ApiError ? err.message : 'Verification failed');
+        setErrorMsg(err instanceof ApiError ? firstFieldError(err) : 'Verification failed');
       }
     } finally {
       setKycBusy(false);
@@ -428,7 +491,7 @@ export function OnboardingWizardPage() {
         pin_code: s.pin_code || a.pin_code,
       }));
     }
-    setSaveMessage('Confirmed retrieved demographic fields. Save & Continue to persist.');
+    setSaveMessage('Details copied into the form. Save & Continue to keep them.');
   };
 
   const handleVerifyBank = async () => {
@@ -459,12 +522,16 @@ export function OnboardingWizardPage() {
   const handleSubmitAndPay = async () => {
     if (!activeUuid) return;
     if (!esignAccepted) {
-      setErrorMsg('Please accept the digital declaration and simulated e-sign before paying.');
+      setErrorMsg('Please accept the declaration before paying.');
       return;
     }
     setPayBusy(true);
     setPayFeedback(null);
     setErrorMsg(null);
+    setSubmitBlockers(null);
+    if (!payAttemptKeyRef.current) {
+      payAttemptKeyRef.current = createIdempotencyKey(`submit-${activeUuid}`);
+    }
     try {
       const res = await api.post<{
         result?: { gateway_reference?: string };
@@ -473,24 +540,40 @@ export function OnboardingWizardPage() {
         `/applications/${activeUuid}/submit`,
         {
           payment_method: payMethod,
-          scenario: payScenario,
           esign_accepted: true,
         },
-        createIdempotencyKey(`submit-${activeUuid}-${payScenario}`),
+        payAttemptKeyRef.current,
       );
       qc.setQueryData(['wizard-app', activeUuid], { application: res.application });
       qc.invalidateQueries({ queryKey: ['citizen-dashboard'] });
       setPayFeedback({
         ok: true,
-        msg: `Simulated payment succeeded! Demo PRAN issued: ${res.application.demo_pran ?? 'DEMO-PRAN'}`,
+        msg: res.application.pran
+          ? `Payment received. Your PRAN ending ${res.application.pran.slice(-4)} has been generated.`
+          : 'Payment received. Your application has been submitted.',
       });
     } catch (err) {
+      if (err instanceof ApiError && !err.isNetworkError) {
+        // Definite outcome (declined / blocked / invalid): the next attempt gets a fresh key.
+        payAttemptKeyRef.current = null;
+        const data = err.data as { blockers?: SubmissionBlocker[]; application?: ApplicationData } | null;
+        if (err.status === 422 && data?.blockers) {
+          setSubmitBlockers(data.blockers);
+          if (data.application) qc.setQueryData(['wizard-app', activeUuid], { application: data.application });
+        }
+        if (err.status === 402) void refetch();
+      }
       setPayFeedback({
         ok: false,
-        msg: err instanceof ApiError ? err.message : 'Simulated payment failed. Retry safely.',
+        msg: err instanceof ApiError
+          ? err.isNetworkError
+            ? 'Connection lost. Retrying uses the same payment reference, so you will not be charged twice.'
+            : err.message
+          : 'Payment failed. Retry safely.',
       });
     } finally {
       setPayBusy(false);
+      void refetchSubmissionCheck();
     }
   };
 
@@ -511,6 +594,9 @@ export function OnboardingWizardPage() {
   const openIssues = (app?.validation_results ?? []).filter(
     (v) => v.status === 'open' && v.severity !== 'passed',
   );
+  const stepIssues = openIssues.filter((v) => v.step_number === step);
+  const otherStepIssues = openIssues.filter((v) => v.step_number !== step && ['correction_required', 'human_review_required'].includes(v.severity));
+  useInvalidFields(stepIssues, step);
 
   if (isLoading || !app) {
     return (
@@ -546,18 +632,9 @@ export function OnboardingWizardPage() {
             <Button
               type="button"
               size="sm"
-              variant={simulatedOffline ? 'danger' : 'outline'}
-              onClick={() => setSimulatedOffline(!simulatedOffline)}
-            >
-              <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-              {simulatedOffline ? 'Reconnect Demo' : 'Simulate Offline'}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
               variant="outline"
               onClick={() => void saveStep(step, false)}
-              disabled={saving}
+              disabled={saving || isLocked}
             >
               {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
               {t('app.save')}
@@ -606,13 +683,32 @@ export function OnboardingWizardPage() {
           </div>
         )}
 
-        {/* Open issue reminder banner on relevant steps */}
-        {openIssues.length > 0 && step !== 9 && step !== 10 && (
-          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-100">
+        {isLocked && app.status !== 'registration_completed' && (
+          <div role="status" className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-sky-900 dark:bg-sky-950/40 dark:border-sky-800 dark:text-sky-100">
+            <span>{t('submission.locked', { status: t(`status.${app.status}`, { defaultValue: app.status }) })}</span>
+            <Button type="button" size="sm" variant="outline" onClick={() => navigate(`/tracking/${app.uuid}`)}>
+              {t('submission.viewTracking')}
+            </Button>
+          </div>
+        )}
+
+        {/* What went wrong on THIS screen, why it matters, and how to fix it */}
+        {stepIssues.length > 0 && step !== 9 && step !== 10 && (
+          <IssueCards
+            issues={stepIssues}
+            uuid={app.uuid}
+            locked={isLocked}
+            onUpdated={(updated) => {
+              if (updated) qc.setQueryData(['wizard-app', activeUuid ?? 'auto'], { application: updated });
+              void refetch();
+            }}
+          />
+        )}
+        {otherStepIssues.length > 0 && step !== 9 && step !== 10 && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-sm text-amber-950 dark:bg-amber-950/40 dark:border-amber-700 dark:text-amber-100">
             <span className="flex items-center gap-2 font-semibold">
               <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" aria-hidden="true" />
-              {openIssues.length} validation item(s) flagged —{' '}
-              {lang === 'te' ? openIssues[0].message_te : lang === 'hi' ? openIssues[0].message_hi : openIssues[0].message_en}
+              {t('issue.otherSteps', { count: otherStepIssues.length })}
             </span>
             <Link to={`/fix-before-submit/${app.uuid}`} className="font-bold underline shrink-0">
               {t('validation.fixTitle')} →
@@ -663,6 +759,7 @@ export function OnboardingWizardPage() {
 
           {step === 2 && (
             <div className="space-y-5">
+              <SimulatedBadge service="identity" withNote />
               <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {KYC_ROUTES.map((r) => (
                   <button
@@ -697,19 +794,22 @@ export function OnboardingWizardPage() {
                   <span>{t('wizard.kyc.consentText')}</span>
                 </label>
 
-                <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <SelectInput
-                    aria-label={t('wizard.kyc.simulateScenario')}
-                    value={kycScenario}
-                    onChange={(e) => setKycScenario(e.target.value as typeof kycScenario)}
-                    className="w-auto min-w-[200px]"
-                  >
-                    <option value="success">{t('wizard.kyc.scenarios.success')}</option>
-                    <option value="invalid_otp">{t('wizard.kyc.scenarios.invalid_otp')}</option>
-                    <option value="expired">{t('wizard.kyc.scenarios.expired')}</option>
-                    <option value="record_unavailable">{t('wizard.kyc.scenarios.record_unavailable')}</option>
-                  </SelectInput>
-                  <Button type="button" variant="secondary" onClick={() => void handleVerifyKyc()} disabled={kycBusy}>
+                <div className="flex flex-wrap items-end gap-3 pt-1">
+                  {KYC_REFERENCE[kycRoute] && (
+                    <div className="min-w-[240px]">
+                      <Label htmlFor="kyc-ref">{KYC_REFERENCE[kycRoute]?.label}</Label>
+                      <Input
+                        id="kyc-ref"
+                        inputMode={kycRoute === 'bank_kyc' ? 'text' : 'numeric'}
+                        autoComplete="off"
+                        maxLength={KYC_REFERENCE[kycRoute]?.maxLength}
+                        placeholder={KYC_REFERENCE[kycRoute]?.placeholder}
+                        value={kycReference}
+                        onChange={(e) => setKycReference(kycRoute === 'bank_kyc' ? e.target.value : e.target.value.replace(/[^\d ]/g, ''))}
+                      />
+                    </div>
+                  )}
+                  <Button type="button" variant="secondary" onClick={() => void handleVerifyKyc()} disabled={kycBusy || !kycConsent}>
                     {kycBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
                     {t('wizard.kyc.verifyBtn')}
                   </Button>
@@ -726,7 +826,9 @@ export function OnboardingWizardPage() {
                   )}
                 >
                   <p className="font-bold text-sm">
-                    {kycResult.success ? 'Simulated Verification Successful' : `Verification Failed: ${String(kycResult.error_code ?? '')}`}
+                    {kycResult.success
+                      ? kycResult.status === 'documents_pending' ? 'Verification route selected' : 'Identity verified'
+                      : `Verification failed: ${String(kycResult.error_code ?? '')}`}
                   </p>
                   {Boolean(kycResult.message) && <p>{String(kycResult.message)}</p>}
                   {Boolean(kycResult.fetched_summary) && (
@@ -797,12 +899,16 @@ export function OnboardingWizardPage() {
                 </SelectInput>
               </div>
               <div>
-                <Label htmlFor="p-mobile">{t('wizard.fields.mobile')} (fictional)</Label>
-                <Input id="p-mobile" placeholder="Leave blank to retain masked record" value={profile.mobile} onChange={(e) => setProfile({ ...profile, mobile: e.target.value })} />
+                <Label htmlFor="p-mobile">{t('wizard.fields.mobile')}</Label>
+                <Input id="p-mobile" type="tel" inputMode="numeric" maxLength={10} placeholder={app.profile?.mobile_masked ?? '10-digit mobile number'} value={profile.mobile} onChange={(e) => setProfile({ ...profile, mobile: e.target.value.replace(/\D/g, '') })} />
               </div>
               <div>
-                <Label htmlFor="p-email">{t('wizard.fields.email')} (fictional)</Label>
-                <Input id="p-email" type="email" placeholder="Leave blank to retain masked record" value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
+                <Label htmlFor="p-email">{t('wizard.fields.email')}</Label>
+                <Input id="p-email" type="email" placeholder={app.profile?.email_masked ?? 'name@example.com'} value={profile.email} onChange={(e) => setProfile({ ...profile, email: e.target.value })} />
+              </div>
+              <div>
+                <Label htmlFor="p-pan">PAN</Label>
+                <Input id="p-pan" autoComplete="off" maxLength={10} placeholder={app.profile?.pan_reference_masked ?? 'ABCPE1234F'} value={profile.pan_reference} onChange={(e) => setProfile({ ...profile, pan_reference: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />
               </div>
               <div className="sm:col-span-2 grid sm:grid-cols-3 gap-3 pt-2 text-xs">
                 <label className="flex items-center gap-2 rounded-xl border border-border p-3">
@@ -816,6 +922,10 @@ export function OnboardingWizardPage() {
                 <label className="flex items-center gap-2 rounded-xl border border-border p-3">
                   <input type="checkbox" checked={profile.pep_declaration} onChange={(e) => setProfile({ ...profile, pep_declaration: e.target.checked })} />
                   Politically exposed person (PEP)
+                </label>
+                <label className="flex items-center gap-2 rounded-xl border border-border p-3 sm:col-span-3">
+                  <input type="checkbox" checked={profile.ckyc_consent} onChange={(e) => setProfile({ ...profile, ckyc_consent: e.target.checked })} />
+                  I consent to my KYC records being retrieved from and uploaded to the Central KYC Registry (CKYCR).
                 </label>
               </div>
             </div>
@@ -879,35 +989,25 @@ export function OnboardingWizardPage() {
               applicationUuid={app.uuid}
               requiredDocTypes={app.required_documents ?? ['identity_proof', 'address_proof', 'photo', 'signature', 'bank_proof']}
               existingDocuments={app.documents}
-              initialSpecimenKey={searchParams.get('specimen')}
               onUpdated={() => void refetch()}
             />
           )}
 
           {step === 6 && (
             <div className="space-y-4">
+              <SimulatedBadge service="bank" withNote />
               <div className="rounded-xl border border-mint bg-teal-soft/50 p-3 text-xs text-teal-deep dark:bg-teal-deep/50 dark:text-mint flex flex-wrap items-center gap-2">
                 <Building2 className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>Demo IFSC codes:</span>
-                {DEMO_IFSC_HINTS.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    onClick={() => setBank({ ...bank, ifsc_code: code })}
-                    className="rounded-md border border-teal-primary/30 bg-white px-2 py-0.5 font-mono font-bold hover:bg-teal-soft dark:bg-[#082223]"
-                  >
-                    {code}
-                  </button>
-                ))}
+                <span>The 11-character IFSC is printed on your cheque book and passbook. The account must be in your name.</span>
               </div>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="b-ifsc">{t('wizard.fields.ifsc')}</Label>
-                  <Input id="b-ifsc" value={bank.ifsc_code} onChange={(e) => setBank({ ...bank, ifsc_code: e.target.value.toUpperCase() })} />
+                  <Input id="b-ifsc" maxLength={11} autoComplete="off" placeholder="SBIN0001234" value={bank.ifsc_code} onChange={(e) => setBank({ ...bank, ifsc_code: e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '') })} />
                 </div>
                 <div>
                   <Label htmlFor="b-acct">{t('wizard.fields.accountNumber')}</Label>
-                  <Input id="b-acct" value={bank.account_number} onChange={(e) => setBank({ ...bank, account_number: e.target.value })} />
+                  <Input id="b-acct" inputMode="numeric" autoComplete="off" maxLength={24} placeholder={app.bank_detail?.account_masked ?? ''} value={bank.account_number} onChange={(e) => setBank({ ...bank, account_number: e.target.value.replace(/\D/g, '') })} />
                 </div>
                 <div>
                   <Label htmlFor="b-holder">{t('wizard.fields.accountHolder')}</Label>
@@ -919,7 +1019,7 @@ export function OnboardingWizardPage() {
                 </div>
               </div>
               <Button type="button" variant="secondary" onClick={() => void handleVerifyBank()}>
-                Verify Bank Reference &amp; Compare Name
+                Verify Bank Account
               </Button>
               {bankMsg && (
                 <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-900">
@@ -1020,9 +1120,10 @@ export function OnboardingWizardPage() {
                       setPension({ ...pension, fund_manager_code: e.target.value, fund_manager_name: name });
                     }}
                   >
-                    <option value="DEMO_PFM_A">Sahyadri Demo Pension Fund (Illustrative)</option>
-                    <option value="DEMO_PFM_B">Vindhya Civic Demo Fund (Illustrative)</option>
-                    <option value="DEMO_PFM_C">Deccan Horizon Demo Fund (Illustrative)</option>
+                    <option value="" disabled>Select a Pension Fund Manager</option>
+                    {fundManagers.map((fm) => (
+                      <option key={fm.code} value={fm.code}>{fm.name}</option>
+                    ))}
                   </SelectInput>
                 </div>
                 <div>
@@ -1041,7 +1142,7 @@ export function OnboardingWizardPage() {
               {pension.investment_choice === 'active' && (
                 <div className="rounded-2xl border border-border p-4 space-y-3">
                   <div className="flex items-center justify-between text-xs font-bold">
-                    <span>Illustrative Asset Allocation</span>
+                    <span>Asset Allocation</span>
                     <Badge variant={activeAllocTotal === 100 ? 'success' : 'danger'}>
                       Total: {activeAllocTotal}% {activeAllocTotal === 100 ? '✓' : '(must equal 100%)'}
                     </Badge>
@@ -1070,7 +1171,7 @@ export function OnboardingWizardPage() {
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="pf-amt">{t('wizard.fields.contributionAmount')}</Label>
-                  <Input id="pf-amt" type="number" min={500} step={100} value={pension.contribution_amount} onChange={(e) => setPension({ ...pension, contribution_amount: Number(e.target.value) })} />
+                  <Input id="pf-amt" type="number" min={minContribution} step={100} value={pension.contribution_amount} onChange={(e) => setPension({ ...pension, contribution_amount: Number(e.target.value) })} />
                 </div>
                 <div>
                   <Label htmlFor="pf-freq">{t('wizard.fields.frequency')}</Label>
@@ -1080,6 +1181,17 @@ export function OnboardingWizardPage() {
                     <option value="annual">Annual</option>
                   </SelectInput>
                 </div>
+              </div>
+
+              <div className="space-y-2 text-xs leading-relaxed">
+                <label className="flex items-start gap-2.5 rounded-xl border border-border p-3">
+                  <input type="checkbox" className="mt-0.5" checked={pension.tax_residency_declared} onChange={(e) => setPension({ ...pension, tax_residency_declared: e.target.checked })} />
+                  <span>I declare that I am an Indian citizen and resident, eligible to subscribe to NPS.</span>
+                </label>
+                <label className="flex items-start gap-2.5 rounded-xl border border-border p-3">
+                  <input type="checkbox" className="mt-0.5" checked={pension.illustrative_disclaimer_accepted} onChange={(e) => setPension({ ...pension, illustrative_disclaimer_accepted: e.target.checked })} />
+                  <span>I understand that NPS returns are market-linked and not guaranteed, and that projections shown are estimates only.</span>
+                </label>
               </div>
             </div>
           )}
@@ -1105,7 +1217,7 @@ export function OnboardingWizardPage() {
                   { title: 'Documents', body: `${app.documents.length} uploaded · KYC: ${kycRoute.replace(/_/g, ' ')}`, edit: 5 },
                   { title: 'Bank (Masked)', body: `${app.bank_detail?.account_masked || 'Pending'} · IFSC: ${bank.ifsc_code}`, edit: 6 },
                   { title: 'Nominee', body: `${nominee.full_name || '—'} (${nominee.relationship}) ${isMinorNominee ? `· Guardian: ${guardian.full_name || 'MISSING'}` : ''}`, edit: 7 },
-                  { title: 'Pension (Illustrative)', body: `${pension.investment_choice.toUpperCase()} · ₹${pension.contribution_amount} ${pension.contribution_frequency}`, edit: 8 },
+                  { title: 'Pension', body: `${pension.fund_manager_name || 'Fund manager not selected'} · ${pension.investment_choice.toUpperCase()} · ₹${pension.contribution_amount} ${pension.contribution_frequency}`, edit: 8 },
                 ].map((s) => (
                   <div key={s.title} className="rounded-xl border border-border bg-ivory/60 p-3.5 flex items-start justify-between gap-2 dark:bg-[#0B2A2B]">
                     <div>
@@ -1127,7 +1239,7 @@ export function OnboardingWizardPage() {
                   className="mt-0.5"
                 />
                 <span>
-                  <strong>Simulated Digital Declaration &amp; e-Sign:</strong> I confirm that all information provided in this independent demonstration prototype is fictional demo data, and I have reviewed all flagged validation warnings.
+                  <strong>Declaration:</strong> I confirm that the information provided is true, complete and correct to the best of my knowledge, that the documents uploaded are genuine, and that I have reviewed all flagged items. I understand that false information may lead to rejection of my application.
                 </span>
               </label>
             </div>
@@ -1135,16 +1247,29 @@ export function OnboardingWizardPage() {
 
           {step === 10 && (
             <div className="space-y-5">
-              {app.status === 'demo_registration_completed' && app.demo_pran ? (
+              {app.status === 'pran_generated_profile_pending' ? (
+                <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-center space-y-3 dark:bg-amber-950/30 dark:border-amber-700">
+                  <h2 className="text-xl font-extrabold text-amber-950 dark:text-amber-100">{t('profileCheck.title')}</h2>
+                  <p className="text-base">{t('profileCheck.wizardHint')}</p>
+                  <Button variant="primary" size="lg" onClick={() => navigate(`/profile-completeness/${app.uuid}`)}>
+                    {t('profileCheck.open')}
+                  </Button>
+                </div>
+              ) : app.status === 'registration_completed' && app.pran ? (
                 <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-6 text-center space-y-3 dark:bg-emerald-950/30 dark:border-emerald-700">
                   <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" aria-hidden="true" />
                   <h2 className="text-2xl font-extrabold text-emerald-950 dark:text-emerald-100">
-                    Demo Registration Completed!
+                    Registration completed
                   </h2>
                   <p className="text-sm text-emerald-900 dark:text-emerald-200">
-                    Reference: <strong>{app.reference_number}</strong> · Fictional PRAN: <strong>{app.demo_pran}</strong>
+                    Reference: <strong>{app.reference_number}</strong> · PRAN:{' '}
+                    <strong className="tracking-wider">{showPran ? app.pran : `XXXX XXXX ${app.pran.slice(-4)}`}</strong>{' '}
+                    <button type="button" onClick={() => setShowPran((v) => !v)} className="font-bold underline">
+                      {showPran ? t('tatkal.done.hide') : t('tatkal.done.show')}
+                    </button>
                   </p>
-                  <p className="text-xs text-muted-foreground">Duplicate submissions and repeat debits are blocked idempotently.</p>
+                  <SimulatedBadge service="cra" className="items-center" />
+                  <p className="text-xs text-muted-foreground">Keep your PRAN safe. You will need it for all future contributions and services.</p>
                   <div className="flex flex-wrap justify-center gap-3 pt-2">
                     <Button variant="primary" onClick={() => void downloadAck()}>
                       <Download className="h-4 w-4" aria-hidden="true" />
@@ -1157,40 +1282,59 @@ export function OnboardingWizardPage() {
                 </div>
               ) : (
                 <div className="space-y-4">
+                  <SimulatedBadge service="payment" withNote />
                   <div className="rounded-2xl border border-border bg-ivory/70 p-4 flex items-center justify-between dark:bg-[#0B2A2B]">
                     <div>
-                      <p className="text-xs uppercase font-bold text-muted-foreground">Illustrative Contribution Due</p>
+                      <p className="text-xs uppercase font-bold text-muted-foreground">Initial contribution</p>
                       <p className="text-2xl font-extrabold text-teal-deep dark:text-white">₹{pension.contribution_amount}</p>
                     </div>
-                    <Badge variant="orange">Simulated Sandbox Payment</Badge>
                   </div>
 
                   <div className="grid sm:grid-cols-2 gap-4">
                     <div>
-                      <Label htmlFor="pay-m">Payment Method (Simulated)</Label>
+                      <Label htmlFor="pay-m">Payment method</Label>
                       <SelectInput id="pay-m" value={payMethod} onChange={(e) => setPayMethod(e.target.value as typeof payMethod)}>
-                        <option value="simulated_upi">Simulated UPI</option>
-                        <option value="simulated_netbanking">Simulated NetBanking</option>
-                        <option value="simulated_card">Simulated Card</option>
-                      </SelectInput>
-                    </div>
-                    <div>
-                      <Label htmlFor="pay-s">Simulation Outcome</Label>
-                      <SelectInput id="pay-s" value={payScenario} onChange={(e) => setPayScenario(e.target.value as typeof payScenario)}>
-                        <option value="success">Success (Generate DEMO-PRAN)</option>
-                        <option value="failure">Simulated Failure (Test Retry)</option>
+                        <option value="upi">UPI</option>
+                        <option value="netbanking">Net banking</option>
+                        <option value="card">Debit card</option>
                       </SelectInput>
                     </div>
                   </div>
 
                   <label className="flex items-center gap-2 text-xs font-semibold">
                     <input type="checkbox" checked={esignAccepted} onChange={(e) => setEsignAccepted(e.target.checked)} />
-                    Confirm simulated digital declaration &amp; e-sign
+                    I confirm the declaration in the review step
                   </label>
 
-                  <Button type="button" size="lg" variant="secondary" className="w-full" onClick={() => void handleSubmitAndPay()} disabled={payBusy}>
+                  {isLocked ? null : blockers.length > 0 ? (
+                    <div role="alert" className="rounded-xl border border-rose-300 bg-rose-50 p-4 space-y-2 dark:bg-rose-950/30 dark:border-rose-800">
+                      <p className="text-sm font-bold text-rose-900 dark:text-rose-100 flex items-center gap-2">
+                        <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                        {t('submission.blockersTitle')}
+                      </p>
+                      <ul className="space-y-1.5">
+                        {blockers.map((b) => (
+                          <li key={`${b.code}-${b.field_path ?? ''}`} className="flex flex-wrap items-center justify-between gap-2 text-xs text-rose-900 dark:text-rose-100">
+                            <span>{b.message}</span>
+                            {b.step && b.step !== 10 && (
+                              <button type="button" className="font-bold underline" onClick={() => setStep(b.step as number)}>
+                                {t('submission.goToStep')} {b.step}
+                              </button>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : submissionCheck?.allowed ? (
+                    <div role="status" className="rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs font-semibold text-emerald-900 flex items-center gap-2 dark:bg-emerald-950/30 dark:text-emerald-100">
+                      <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                      {t('submission.readyTitle')}
+                    </div>
+                  ) : null}
+
+                  <Button type="button" size="lg" variant="secondary" className="w-full" onClick={() => void handleSubmitAndPay()} disabled={payBusy || isLocked || blockers.length > 0}>
                     <CreditCard className="h-4 w-4" aria-hidden="true" />
-                    {payBusy ? 'Processing simulated payment...' : `Pay ₹${pension.contribution_amount} (Simulated) & Submit`}
+                    {payBusy ? 'Processing payment...' : `Pay ₹${pension.contribution_amount} & Submit`}
                   </Button>
 
                   {payFeedback && (
@@ -1233,4 +1377,11 @@ export function OnboardingWizardPage() {
       </div>
     </AppShell>
   );
+}
+
+/** Show the first Laravel field-level validation error instead of the generic summary. */
+function firstFieldError(err: ApiError): string {
+  const data = err.data as { errors?: Record<string, string[]> } | null;
+  const first = data?.errors ? Object.values(data.errors)[0]?.[0] : undefined;
+  return first ?? err.message;
 }

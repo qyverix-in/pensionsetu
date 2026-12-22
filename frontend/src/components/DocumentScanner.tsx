@@ -9,7 +9,6 @@ import {
   ScanLine,
   CheckCircle2,
   AlertTriangle,
-  Sparkles,
   FileImage,
 } from 'lucide-react';
 import { Button, Badge, ProgressBar } from '@/components/ui/primitives';
@@ -23,24 +22,10 @@ import type { QualityReport } from '@/workers/imageQuality.worker';
 import { api } from '@/lib/api';
 import type { ApplicationDocument } from '@/types';
 
-const SPECIMEN_PRESETS: Array<{ key: string; label: string; path: string; docType: string; hint: string }> = [
-  { key: 'lakshmi-mismatch', label: 'Lakshmi ID (DOB 1985 Mismatch)', path: '/demo-assets/sample-id-lakshmi-mismatch.png', docType: 'identity_proof', hint: 'Clean specimen · triggers DOB mismatch vs 1986' },
-  { key: 'clean', label: 'Clean ID (Ravi Reddy)', path: '/demo-assets/sample-id-clean.png', docType: 'identity_proof', hint: 'Clean specimen · high OCR confidence' },
-  { key: 'blurry', label: 'Blurry ID Sample', path: '/demo-assets/sample-id-blurry.png', docType: 'identity_proof', hint: 'Fails sharpness/blur Laplacian check' },
-  { key: 'glare', label: 'Glared ID Sample', path: '/demo-assets/sample-id-glare.png', docType: 'identity_proof', hint: 'Fails central glare hotspot check' },
-  { key: 'dark', label: 'Dark / Low-Light ID', path: '/demo-assets/sample-id-dark.png', docType: 'identity_proof', hint: 'Fails brightness threshold' },
-  { key: 'incomplete', label: 'Cropped / Incomplete ID', path: '/demo-assets/sample-id-incomplete.png', docType: 'identity_proof', hint: 'Fails aspect & border cutoff check' },
-  { key: 'address', label: 'Address Proof Specimen', path: '/demo-assets/sample-address-proof.png', docType: 'address_proof', hint: 'Synthetic utility bill specimen' },
-  { key: 'bank', label: 'Bank Cheque Specimen', path: '/demo-assets/sample-bank-proof.png', docType: 'bank_proof', hint: 'Synthetic cancelled demo cheque' },
-  { key: 'photo', label: 'Sample Portrait', path: '/demo-assets/sample-photo.png', docType: 'photo', hint: 'Synthetic portrait placeholder' },
-  { key: 'signature', label: 'Sample Signature', path: '/demo-assets/sample-signature.png', docType: 'signature', hint: 'Synthetic signature specimen' },
-];
-
 interface DocumentScannerProps {
   applicationUuid: string;
   requiredDocTypes: string[];
   existingDocuments: ApplicationDocument[];
-  initialSpecimenKey?: string | null;
   onUpdated: () => void;
 }
 
@@ -48,7 +33,6 @@ export function DocumentScanner({
   applicationUuid,
   requiredDocTypes,
   existingDocuments,
-  initialSpecimenKey,
   onUpdated,
 }: DocumentScannerProps) {
   const { t } = useTranslation();
@@ -58,7 +42,7 @@ export function DocumentScanner({
   const [docType, setDocType] = useState<string>(requiredDocTypes[0] || 'identity_proof');
   const [blob, setBlob] = useState<Blob | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [filename, setFilename] = useState<string>('specimen.png');
+  const [filename, setFilename] = useState<string>('document.png');
   const [rotation, setRotation] = useState(0);
   const [cropMode, setCropMode] = useState(false);
 
@@ -78,16 +62,6 @@ export function DocumentScanner({
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
   }, [previewUrl]);
-
-  useEffect(() => {
-    if (initialSpecimenKey) {
-      const preset = SPECIMEN_PRESETS.find((p) => p.key === initialSpecimenKey);
-      if (preset) {
-        void loadPreset(preset.path, preset.docType, `${preset.key}.png`);
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialSpecimenKey]);
 
   const setActiveBlob = async (nextBlob: Blob, nextName: string) => {
     setError(null);
@@ -125,19 +99,6 @@ export function DocumentScanner({
     await setActiveBlob(file, file.name);
   };
 
-  const loadPreset = async (path: string, presetDocType: string, name: string) => {
-    try {
-      setDocType(presetDocType);
-      const res = await fetch(path);
-      if (!res.ok) throw new Error('Could not load demo specimen');
-      const b = await res.blob();
-      setRotation(0);
-      await setActiveBlob(b, name);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load specimen');
-    }
-  };
-
   const handleRotate = async (deg: number) => {
     if (!blob) return;
     const rotated = await transformImageCanvas(blob, deg);
@@ -158,7 +119,7 @@ export function DocumentScanner({
     setStatusMsg(null);
     setScanning(true);
     setOcrProgress(5);
-    setOcrStatusText('Uploading specimen privately to sandbox...');
+    setOcrStatusText('Uploading securely...');
 
     try {
       // 1. Upload image privately to Laravel backend (stored outside web root)
@@ -208,7 +169,7 @@ export function DocumentScanner({
       } else {
         setOcrProgress(100);
         setOcrStatusText('Uploaded successfully');
-        setStatusMsg(`${docType.replace(/_/g, ' ')} saved privately to sandbox.`);
+        setStatusMsg(`${docType.replace(/_/g, ' ')} uploaded securely.`);
       }
 
       onUpdated();
@@ -294,7 +255,7 @@ export function DocumentScanner({
               <div className="relative overflow-hidden rounded-xl border border-border bg-white">
                 <img
                   src={previewUrl}
-                  alt="Preview of selected fictional sample document"
+                  alt="Preview of the selected document"
                   className="w-full max-h-[300px] object-contain mx-auto"
                 />
                 {scanning && (
@@ -308,7 +269,7 @@ export function DocumentScanner({
               <div className="py-8 space-y-2">
                 <Upload className="h-8 w-8 text-teal-primary mx-auto dark:text-mint" aria-hidden="true" />
                 <p className="text-sm font-bold text-teal-deep dark:text-white">
-                  Drag &amp; drop a fictional specimen image here
+                  Drag &amp; drop a photo or scan of your document here
                 </p>
                 <p className="text-xs text-muted-foreground">PNG, JPG, or WEBP · max 5 MB · processed locally in your browser</p>
               </div>
@@ -360,27 +321,6 @@ export function DocumentScanner({
               )}
             </div>
           </div>
-
-          {/* Preset Specimen Picker */}
-          <div className="space-y-2">
-            <p className="text-xs font-bold text-teal-deep dark:text-mint flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 text-accent-orange" aria-hidden="true" />
-              Try bundled fictional demo specimens (clean &amp; intentionally problematic)
-            </p>
-            <div className="grid sm:grid-cols-2 gap-2">
-              {SPECIMEN_PRESETS.slice(0, 6).map((p) => (
-                <button
-                  key={p.key}
-                  type="button"
-                  onClick={() => void loadPreset(p.path, p.docType, `${p.key}.png`)}
-                  className="text-left rounded-xl border border-border bg-white p-2.5 hover:border-teal-primary hover:bg-teal-soft/40 transition-colors dark:bg-[#0B2A2B] dark:hover:bg-teal-deep/70"
-                >
-                  <p className="text-xs font-bold text-teal-deep dark:text-white">{p.label}</p>
-                  <p className="text-[11px] text-muted-foreground">{p.hint}</p>
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
 
         {/* Quality Checks + OCR Panel */}
@@ -425,7 +365,7 @@ export function DocumentScanner({
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-muted-foreground">Select or load a sample image to run local sharpness, glare, brightness, resolution, and framing diagnostics.</p>
+              <p className="text-xs text-muted-foreground">Choose or capture an image to run local sharpness, glare, brightness, resolution, and framing diagnostics.</p>
             )}
 
             <Button

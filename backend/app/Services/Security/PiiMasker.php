@@ -4,6 +4,16 @@ namespace App\Services\Security;
 
 class PiiMasker
 {
+    /** "Lakshmi Devi" -> "L. D." for anonymised reporting views. */
+    public static function initials(?string $name): string
+    {
+        $parts = preg_split('/\s+/u', trim((string) $name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if (!$parts) {
+            return '—';
+        }
+        return implode(' ', array_map(fn ($p) => mb_strtoupper(mb_substr($p, 0, 1)) . '.', array_slice($parts, 0, 3)));
+    }
+
     public static function maskMobile(?string $mobile): ?string
     {
         if (!$mobile) return null;
@@ -31,15 +41,12 @@ class PiiMasker
     public static function maskReference(?string $ref): ?string
     {
         if (!$ref) return null;
-        if (str_starts_with(strtoupper($ref), 'DEMO-')) {
-            return strtoupper($ref);
-        }
         if (strlen($ref) <= 4) return 'XXXX';
         return str_repeat('X', strlen($ref) - 4) . substr($ref, -4);
     }
 
     public static function hashIdentifier(string $value): string
     {
-        return hash_hmac('sha256', strtolower(trim($value)), config('app.key', 'pensionsetu-demo-key'));
+        return hash_hmac('sha256', strtolower(trim($value)), (string) config('app.key') ?: throw new \RuntimeException('APP_KEY must be set before hashing PII.'));
     }
 }

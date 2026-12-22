@@ -7,7 +7,7 @@ Route::get('/', function () {
         'service' => 'PensionSetu API',
         'tagline' => 'Your retirement journey, simplified.',
         'developer' => 'Qyverix Software Solutions',
-        'notice' => 'Independent demonstration prototype. API endpoints live under /api/*.',
+        'notice' => 'API endpoints live under /api/*.',
         'health' => url('/api/public/health'),
     ]);
 });

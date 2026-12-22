@@ -8,12 +8,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['brand-mark.svg', 'demo-assets/*.png'],
+      includeAssets: ['brand-mark.svg'],
       manifest: {
-        name: 'PensionSetu — Digital Pension Onboarding Demo',
+        name: 'PensionSetu — Digital Pension Onboarding',
         short_name: 'PensionSetu',
         description:
-          'Independent demonstration prototype for seamless, multilingual digital pension onboarding and KYC verification.',
+          'Seamless, multilingual digital NPS onboarding and KYC verification.',
         theme_color: '#083B3C',
         background_color: '#FFFAF0',
         display: 'standalone',
@@ -34,14 +34,6 @@ export default defineConfig({
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/sanctum\//, /^\/up$/],
         runtimeCaching: [
-          {
-            urlPattern: /\/demo-assets\/.*\.png$/i,
-            handler: 'CacheFirst',
-            options: {
-              cacheName: 'pensionsetu-demo-assets',
-              expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 7 },
-            },
-          },
           {
             urlPattern: /\/tesseract\/.*/i,
             handler: 'CacheFirst',

@@ -1,9 +1,12 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { MessageCircleQuestion, X, Send, ShieldCheck } from 'lucide-react';
+import { MessageCircleQuestion, X, Send, ShieldCheck, Volume2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Button, Input } from '@/components/ui/primitives';
-import { askSetuAssistant } from '@/services/assistantKb';
+import { askSetuAssistant, type AssistantContext } from '@/services/assistantKb';
+import { speakInstruction } from '@/services/speechService';
+import { useAccessibility } from '@/contexts/AccessibilityContext';
 import type { AppLang } from '@/types';
 
 interface Msg {
@@ -12,19 +15,31 @@ interface Msg {
   text: string;
 }
 
-const SUGGESTIONS = [
-  'DOB mismatch',
-  'Minor nominee guardian',
-  'Offline recovery',
-  'On-device OCR',
-  'Readiness score',
-];
+/** Suggested questions depend on where the citizen is. */
+function suggestionKeys(path: string, ctx: AssistantContext | null): string[] {
+  if (ctx?.issue) return ['explainIssue', 'whyMatters', 'askOfficer'];
+  if (path.startsWith('/onboarding')) {
+    const step = ctx?.step ?? 0;
+    if (step === 2) return ['kycWhich', 'noOtp', 'simulated'];
+    if (step === 5) return ['docTips', 'replaceDoc', 'privacy'];
+    if (step === 7) return ['minorNominee', 'nomineeShare', 'whatNominee'];
+    if (step === 8) return ['fundChoice', 'tiers', 'returns'];
+    return ['thisStep', 'saveProgress', 'readiness'];
+  }
+  if (path.startsWith('/tatkal') || path.startsWith('/profile-completeness')) return ['tatkalDeadline', 'debitFreeze', 'contributeContinue'];
+  if (path.startsWith('/learn')) return ['whatNps', 'npsVsEpf', 'returns'];
+  if (path.startsWith('/tracking')) return ['statusMeaning', 'correction', 'readiness'];
+  return ['whatNps', 'documents', 'noOtp'];
+}
 
 export function SetuAssistantWidget() {
   const { t, i18n } = useTranslation();
   const lang = (i18n.language?.slice(0, 2) || 'en') as AppLang;
+  const location = useLocation();
+  const { settings } = useAccessibility();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
+  const [context, setContext] = useState<AssistantContext | null>(null);
   const [messages, setMessages] = useState<Msg[]>([
     { id: 1, sender: 'bot', text: t('assistant.greeting') },
   ]);
@@ -42,10 +57,31 @@ export function SetuAssistantWidget() {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, open]);
 
-  const send = (text?: string) => {
+  // Pages describe where the citizen is (wizard step, current open issue) so answers can be specific.
+  useEffect(() => {
+    const onContext = (e: Event) => setContext((e as CustomEvent<AssistantContext | null>).detail ?? null);
+    const onIssue = (e: Event) => {
+      const issue = (e as CustomEvent<AssistantContext['issue']>).detail ?? null;
+      setContext((prev) => ({ ...(prev ?? {}), issue }));
+    };
+    window.addEventListener('ps:assistant-context', onContext);
+    window.addEventListener('ps:assistant-context-issue', onIssue);
+    return () => {
+      window.removeEventListener('ps:assistant-context', onContext);
+      window.removeEventListener('ps:assistant-context-issue', onIssue);
+    };
+  }, []);
+
+  // Context belongs to a page: forget it when the citizen navigates elsewhere.
+  useEffect(() => {
+    if (!location.pathname.startsWith('/onboarding')) setContext(null);
+    else setContext((prev) => (prev ? { ...prev, issue: null } : prev));
+  }, [location.pathname]);
+
+  const send = (text?: string, intent?: string) => {
     const query = (text ?? input).trim();
     if (!query) return;
-    const reply = askSetuAssistant(query, lang);
+    const reply = askSetuAssistant(query, lang, { ...(context ?? {}), path: location.pathname, intent });
     setMessages((prev) => [
       ...prev,
       { id: Date.now(), sender: 'user', text: query },
@@ -53,6 +89,21 @@ export function SetuAssistantWidget() {
     ]);
     setInput('');
   };
+
+  const sendRef = useRef(send);
+  sendRef.current = send;
+  useEffect(() => {
+    const onOpen = (e: Event) => {
+      setOpen(true);
+      const detail = (e as CustomEvent<{ question?: string; intent?: string }>).detail;
+      if (detail?.question) window.setTimeout(() => sendRef.current(detail.question, detail.intent), 50);
+    };
+    window.addEventListener('ps:open-assistant', onOpen);
+    return () => window.removeEventListener('ps:open-assistant', onOpen);
+  }, []);
+
+  const suggestions = useMemo(() => suggestionKeys(location.pathname, context), [location.pathname, context]);
+  const lastBot = [...messages].reverse().find((m) => m.sender === 'bot');
 
   return (
     <div className="fixed bottom-20 lg:bottom-5 right-4 z-40">
@@ -70,9 +121,19 @@ export function SetuAssistantWidget() {
                 <h2 className="text-sm font-bold">{t('assistant.title')}</h2>
                 <p className="text-[11px] text-mint/85 flex items-center gap-1">
                   <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                  Local knowledge base
+                  {t('assistant.subtitle')}
                 </p>
               </div>
+              {lastBot && (
+                <button
+                  type="button"
+                  aria-label={t('assistant.readAloud')}
+                  onClick={() => speakInstruction(lastBot.text, lang, settings.speechRate)}
+                  className="ml-auto mr-1 rounded-lg p-1.5 hover:bg-white/10"
+                >
+                  <Volume2 className="h-4 w-4" />
+                </button>
+              )}
               <button
                 type="button"
                 aria-label={t('app.close')}
@@ -83,14 +144,14 @@ export function SetuAssistantWidget() {
               </button>
             </div>
 
-            <div className="h-64 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#071F20]">
+            <div className="h-72 overflow-y-auto p-3.5 space-y-2.5 bg-ivory/60 dark:bg-[#071F20]">
               {messages.map((m) => (
                 <div
                   key={m.id}
                   className={
                     m.sender === 'user'
-                      ? 'ml-8 rounded-2xl rounded-br-sm bg-teal-deep px-3.5 py-2 text-xs text-white'
-                      : 'mr-6 rounded-2xl rounded-bl-sm bg-white border border-border px-3.5 py-2.5 text-xs text-ink leading-relaxed dark:bg-[#0D3031] dark:text-[#EEF7F5]'
+                      ? 'ml-8 rounded-2xl rounded-br-sm bg-teal-deep px-3.5 py-2 text-sm text-white'
+                      : 'mr-6 rounded-2xl rounded-bl-sm bg-white border border-border px-3.5 py-2.5 text-sm text-ink leading-relaxed dark:bg-[#0D3031] dark:text-[#EEF7F5]'
                   }
                 >
                   {m.text}
@@ -100,14 +161,14 @@ export function SetuAssistantWidget() {
             </div>
 
             <div className="px-3 pt-2 pb-1 flex gap-1.5 overflow-x-auto bg-white dark:bg-[#0B2627] border-t border-border">
-              {SUGGESTIONS.map((s) => (
+              {suggestions.map((k) => (
                 <button
-                  key={s}
+                  key={k}
                   type="button"
-                  onClick={() => send(s)}
-                  className="shrink-0 rounded-full border border-mint bg-teal-soft px-2.5 py-1 text-[11px] font-semibold text-teal-deep hover:bg-mint/40 dark:bg-teal-deep dark:text-mint dark:border-mint/30"
+                  onClick={() => send(t(`assistant.suggest.${k}`), k)}
+                  className="shrink-0 rounded-full border border-mint bg-teal-soft px-3 py-1.5 text-xs font-semibold text-teal-deep hover:bg-mint/40 dark:bg-teal-deep dark:text-mint dark:border-mint/30"
                 >
-                  {s}
+                  {t(`assistant.suggest.${k}`)}
                 </button>
               ))}
             </div>
@@ -124,7 +185,7 @@ export function SetuAssistantWidget() {
                 onChange={(e) => setInput(e.target.value)}
                 placeholder={t('assistant.placeholder')}
                 aria-label={t('assistant.placeholder')}
-                className="h-10 text-xs"
+                className="h-11 text-sm"
               />
               <Button type="submit" size="icon" variant="secondary" aria-label={t('assistant.send')} className="h-10 w-10 shrink-0">
                 <Send className="h-4 w-4" />

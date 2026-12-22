@@ -17,14 +17,14 @@
 <body>
   <div class="header">
     <h1>PensionSetu — Administrator Analytics Report</h1>
-    <p>Synthetic Demonstration Dataset Summary · Generated {{ now()->format('d M Y H:i') }} UTC</p>
+    <p>Operations Summary · Generated {{ now()->format('d M Y H:i') }} UTC</p>
   </div>
 
-  <h3>Overview KPIs (Synthetic Data)</h3>
+  <h3>Overview KPIs</h3>
   <table>
     <tr><th>Metric</th><th>Value</th></tr>
     <tr><td>Total Applications</td><td>{{ $analytics['kpis']['total_applications'] }}</td></tr>
-    <tr><td>Completed (Demo PRAN Issued)</td><td>{{ $analytics['kpis']['completed_applications'] }}</td></tr>
+    <tr><td>Completed (PRAN Issued)</td><td>{{ $analytics['kpis']['completed_applications'] }}</td></tr>
     <tr><td>Pending Review / Payment</td><td>{{ $analytics['kpis']['pending_applications'] }}</td></tr>
     <tr><td>Correction Required</td><td>{{ $analytics['kpis']['correction_requests'] }}</td></tr>
     <tr><td>Completion Rate</td><td>{{ $analytics['kpis']['completion_rate'] }}%</td></tr>
@@ -32,7 +32,7 @@
   </table>
 
   @if($eval)
-  <h3>Synthetic Rule-Engine Evaluation ({{ $eval->total_cases }} Cases)</h3>
+  <h3>Rule-Engine Regression Benchmark ({{ $eval->total_cases }} Cases)</h3>
   <table>
     <tr><th>Engine</th><th>Detected (TP)</th><th>Missed (FN)</th><th>False Positives (FP)</th><th>Precision</th><th>Recall</th></tr>
     <tr>
@@ -55,7 +55,7 @@
   @endif
 
   <div class="note">
-    <strong>Notice:</strong> All figures in this report derive from synthetic demonstration fixtures and simulated OCR readings. They do not represent production KYC effectiveness or real-world OCR accuracy. Developed by Qyverix Software Solutions.
+    <strong>Notice:</strong> Application figures are computed live from the production database. The rule-engine benchmark runs against a fixed synthetic test dataset and measures validation-rule regressions only, not real-world OCR accuracy. Readiness scores measure form completeness, never approval probability.
   </div>
 </body>
 </html>

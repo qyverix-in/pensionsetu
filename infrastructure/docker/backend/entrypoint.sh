@@ -19,10 +19,23 @@ if [ "${DB_CONNECTION:-mariadb}" = "mariadb" ] || [ "${DB_CONNECTION}" = "mysql"
   done
 fi
 
-php artisan migrate --force --no-interaction
+# Only the primary web container migrates/seeds; worker & scheduler containers skip it.
+if [ "${CONTAINER_ROLE:-app}" = "app" ]; then
+  # --isolated takes a cache lock, so scaled-out web replicas never migrate concurrently.
+  php artisan migrate --force --isolated --no-interaction
 
-if [ "${DEMO_MODE_ENABLED:-false}" = "true" ] || [ "${RUN_SEED_ON_BOOT:-false}" = "true" ]; then
-  php artisan db:seed --force --no-interaction
+  # Reference data (roles, settings, evaluation dataset) is required in every environment.
+  php artisan db:seed --class='Database\Seeders\BaselineSeeder' --force --no-interaction
+
+  # Load / refresh the IFSC directory when a CSV is mounted (e.g. the RBI bank-branch master).
+  if [ -n "${PENSIONSETU_IFSC_CSV:-}" ] && [ -f "$PENSIONSETU_IFSC_CSV" ]; then
+    php artisan pensionsetu:import-ifsc "$PENSIONSETU_IFSC_CSV" --no-interaction || true
+  fi
+
+  # Bootstrap the first administrator from secrets, if provided and not yet created.
+  if [ -n "${PENSIONSETU_ADMIN_EMAIL:-}" ] && [ -n "${PENSIONSETU_ADMIN_PASSWORD:-}" ]; then
+    php artisan pensionsetu:create-admin "$PENSIONSETU_ADMIN_EMAIL" --password="$PENSIONSETU_ADMIN_PASSWORD" --no-interaction || true
+  fi
 fi
 
 if [ "${APP_ENV:-production}" = "production" ]; then

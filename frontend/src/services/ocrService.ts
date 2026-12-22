@@ -1,11 +1,12 @@
 import { createWorker, type Worker as TesseractWorker } from 'tesseract.js';
 import type { QualityReport } from '@/workers/imageQuality.worker';
 
-export interface ParsedSpecimenFields {
+export interface ParsedDocumentFields {
   full_name: string | null;
   dob: string | null; // ISO YYYY-MM-DD
   gender: string | null;
-  demo_id: string | null;
+  /** PAN, or a masked Aadhaar number (only the last 4 digits are ever kept). */
+  id_number: string | null;
   pin_code: string | null;
   address: string | null;
   ifsc_code: string | null;
@@ -15,7 +16,7 @@ export interface ParsedSpecimenFields {
 export interface OcrResult {
   rawText: string;
   overallConfidence: number;
-  extractedFields: ParsedSpecimenFields;
+  extractedFields: ParsedDocumentFields;
   fieldConfidences: Record<string, number>;
   processingMs: number;
   engine: string;
@@ -131,8 +132,8 @@ export function normalizeDobToIso(raw: string | null): string | null {
   return null;
 }
 
-export function parseSpecimenText(rawText: string, overallConfidence: number): {
-  extractedFields: ParsedSpecimenFields;
+export function parseDocumentText(rawText: string, overallConfidence: number): {
+  extractedFields: ParsedDocumentFields;
   fieldConfidences: Record<string, number>;
 } {
   const lines = rawText
@@ -144,7 +145,7 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
     for (let i = 0; i < lines.length; i++) {
       if (labelRegex.test(lines[i])) {
         const inline = lines[i].replace(labelRegex, '').replace(/^[:\s-]+/, '').trim();
-        if (inline.length >= 2 && !/^(DATE OF BIRTH|GENDER|ADDRESS|DEMO ID|IFSC)/i.test(inline)) {
+        if (inline.length >= 2 && !/^(DATE OF BIRTH|DOB|GENDER|ADDRESS|IFSC|PERMANENT ACCOUNT)/i.test(inline)) {
           return inline;
         }
         if (i + 1 < lines.length) {
@@ -158,14 +159,14 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
   // Full name
   let fullName = findAfterLabel(/(?:SUBSCRIBER\s+)?NAME\b/i);
   if (fullName) {
-    fullName = fullName.replace(/\b(?:SAMPLE|PHOTO|DATE|OF|BIRTH|GENDER|DEMO|ID|NUMBER)\b.*/i, '').trim();
+    fullName = fullName.replace(/\b(?:PHOTO|DATE|OF|BIRTH|DOB|GENDER|FATHER|ID|NUMBER)\b.*/i, '').trim();
     if (fullName.length < 3) fullName = null;
   }
 
   // Account holder (for bank cheque)
   let accountHolder = findAfterLabel(/ACCOUNT\s+HOLDER/i);
   if (accountHolder) {
-    accountHolder = accountHolder.replace(/\b(?:IFSC|ACCOUNT|NUMBER|VOID|SAMPLE)\b.*/i, '').trim();
+    accountHolder = accountHolder.replace(/\b(?:IFSC|ACCOUNT|NUMBER|VOID|CANCELLED)\b.*/i, '').trim();
     if (accountHolder.length < 3) accountHolder = null;
   }
 
@@ -177,9 +178,11 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
   const genderMatch = rawText.match(/\b(Female|Male|Other|Transgender)\b/i);
   const gender = genderMatch ? genderMatch[1].charAt(0).toUpperCase() + genderMatch[1].slice(1).toLowerCase() : null;
 
-  // Demo ID
-  const demoIdMatch = rawText.match(/\bDEMO-[A-Z]+-\d{3,6}\b/i);
-  const demoId = demoIdMatch ? demoIdMatch[0].toUpperCase() : null;
+  // ID number: PAN as printed, or Aadhaar reduced to its last 4 digits. The full Aadhaar
+  // number is never extracted or stored (Aadhaar Act restrictions on storage).
+  const panMatch = rawText.match(/\b([A-Z]{5}\d{4}[A-Z])\b/);
+  const aadhaarMatch = rawText.match(/\b[2-9]\d{3}\s?\d{4}\s?(\d{4})\b/);
+  const idNumber = panMatch ? panMatch[1] : aadhaarMatch ? `XXXX XXXX ${aadhaarMatch[1]}` : null;
 
   // PIN code
   const pinMatch = rawText.match(/PIN[:\s]*([1-9]\d{5})/i) || rawText.match(/\b([1-9]\d{5})\b/);
@@ -195,7 +198,7 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
   if (addrIdx >= 0) {
     const collected: string[] = [];
     for (let i = addrIdx + 1; i < Math.min(lines.length, addrIdx + 4); i++) {
-      if (/FICTIONAL|NOTICE|STATEMENT\s+DATE|NOT\s+ISSUED/i.test(lines[i])) break;
+      if (/NOTICE|STATEMENT\s+DATE|AMOUNT\s+DUE/i.test(lines[i])) break;
       collected.push(lines[i]);
     }
     if (collected.length) address = collected.join(', ');
@@ -209,7 +212,7 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
       full_name: fullName,
       dob,
       gender,
-      demo_id: demoId,
+      id_number: idNumber,
       pin_code: pinCode,
       address,
       ifsc_code: ifscCode,
@@ -219,7 +222,7 @@ export function parseSpecimenText(rawText: string, overallConfidence: number): {
       full_name: conf(fullName, 2),
       dob: conf(dob, 1),
       gender: conf(gender, 3),
-      demo_id: conf(demoId, 4),
+      id_number: conf(idNumber, 4),
       pin_code: conf(pinCode, 3),
       address: conf(address, -4),
       ifsc_code: conf(ifscCode, 2),
@@ -279,7 +282,7 @@ export async function runLocalOcr(
     const result = await worker.recognize(processedCanvas);
     const rawText = result.data.text || '';
     const overallConfidence = Math.round(result.data.confidence || 0);
-    const { extractedFields, fieldConfidences } = parseSpecimenText(rawText, overallConfidence);
+    const { extractedFields, fieldConfidences } = parseDocumentText(rawText, overallConfidence);
 
     onProgress?.(100, 'Extraction complete');
 

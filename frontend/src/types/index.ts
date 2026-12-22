@@ -1,5 +1,40 @@
 export type UserRole = 'citizen' | 'officer' | 'admin';
 export type AppLang = 'en' | 'te' | 'hi';
+export type JourneyType = 'regular' | 'tatkal' | 'existing_pran';
+
+export interface ProfileCompletenessItem {
+  key: 'identity' | 'personal' | 'address' | 'photo_signature' | 'bank' | 'nominee' | 'tax_declaration' | 'scheme_choice';
+  step: number;
+  done: boolean;
+}
+
+export interface ProfileCompletenessReport {
+  journey_type: JourneyType;
+  status: string;
+  pran_masked: string | null;
+  pran_generated_at: string | null;
+  deadline: string | null;
+  days_remaining: number | null;
+  deadline_state: 'not_applicable' | 'on_track' | 'due_soon' | 'overdue' | 'completed';
+  debit_freeze_risk: boolean;
+  percent: number;
+  completed_items: number;
+  total_items: number;
+  items: ProfileCompletenessItem[];
+  open_issues: number;
+  reminder_consent: boolean;
+  profile_completed_at: string | null;
+  can_complete: boolean;
+}
+
+export interface PublicConfig {
+  fund_managers: Array<{ code: string; name: string }>;
+  lifecycle_funds: Array<{ code: string; name: string }>;
+  min_contribution: number;
+  disclaimer: string;
+  profile_completion_days: number;
+  simulated_providers: string[];
+}
 
 export interface AccessibilitySettings {
   fontScale: number; // 1 | 1.15 | 1.3
@@ -8,6 +43,8 @@ export interface AccessibilitySettings {
   assistedMode: boolean;
   speechRate: number; // 0.75..1.25
   darkMode: boolean;
+  /** Read each screen's main instruction aloud automatically. */
+  voiceGuidance: boolean;
 }
 
 export interface User {
@@ -19,7 +56,6 @@ export interface User {
   role: UserRole;
   preferred_language: AppLang;
   accessibility_settings: Partial<AccessibilitySettings>;
-  is_demo: boolean;
   last_login_at: string | null;
   is_active?: boolean;
 }
@@ -31,7 +67,8 @@ export interface ValidationResultItem {
   field_path: string;
   step_number: number;
   severity: 'passed' | 'warning' | 'correction_required' | 'human_review_required';
-  status: 'open' | 'resolved' | 'waived';
+  status: 'open' | 'resolved' | 'waived' | 'acknowledged';
+  acknowledged_at?: string | null;
   message_en: string;
   message_te: string;
   message_hi: string;
@@ -75,12 +112,25 @@ export interface ApplicationDocument {
   extraction: DocumentExtraction | null;
 }
 
+export interface SubmissionBlocker {
+  code: string;
+  message: string;
+  step: number | null;
+  field_path: string | null;
+}
+
 export interface ApplicationData {
   id: number;
   uuid: string;
   reference_number: string;
   status: string;
+  /** False once submitted / under review / completed / withdrawn — server rejects edits. */
+  is_editable?: boolean;
   kyc_route: string | null;
+  journey_type?: JourneyType;
+  pran_generated_at?: string | null;
+  profile_completed_at?: string | null;
+  reminder_consent?: boolean;
   language: AppLang;
   current_step: number;
   completed_steps: number[];
@@ -90,12 +140,10 @@ export interface ApplicationData {
     possible: number;
     items: Array<{ key: string; label: string; points: number; earned: number; complete: boolean }>;
   } | null;
-  is_demo: boolean;
-  demo_scenario: string | null;
   assisted_mode: boolean;
   submitted_at: string | null;
   last_saved_at: string | null;
-  demo_pran: string | null;
+  pran: string | null;
   version: number;
   updated_at: string;
   created_at: string;

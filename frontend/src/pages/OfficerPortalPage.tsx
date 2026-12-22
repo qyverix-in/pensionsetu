@@ -23,7 +23,7 @@ import {
   Badge,
   Skeleton,
 } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { formatDateTime, statusColorClass, severityColorClass, cn } from '@/lib/utils';
 import type { ApplicationData } from '@/types';
 
@@ -36,8 +36,6 @@ interface OfficerCaseRow {
   readiness_score: number;
   open_flags: number;
   priority: string;
-  is_demo: boolean;
-  demo_scenario: string | null;
   updated_at: string;
 }
 
@@ -78,6 +76,7 @@ export function OfficerPortalPage() {
   const [selectedUuid, setSelectedUuid] = useState<string | null>(null);
   const [comment, setComment] = useState('');
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState(false);
 
   const { data: listData, isLoading } = useQuery<{
     summary: { assigned: number; pending_review: number; correction_open: number; approved: number };
@@ -110,9 +109,21 @@ export function OfficerPortalPage() {
       }),
     onSuccess: (_res, vars) => {
       setComment('');
+      setFeedbackError(false);
       setFeedback(`Action "${vars.action.replace(/_/g, ' ')}" applied and citizen notified.`);
       qc.invalidateQueries({ queryKey: ['officer-cases'] });
       qc.invalidateQueries({ queryKey: ['officer-case', selectedUuid] });
+    },
+    onError: (err) => {
+      setFeedbackError(true);
+      if (err instanceof ApiError) {
+        const data = err.data as { errors?: Record<string, string[]>; open_flags?: Array<{ rule_code: string }> } | null;
+        const fieldMsg = data?.errors ? Object.values(data.errors)[0]?.[0] : undefined;
+        const flags = data?.open_flags?.map((f) => f.rule_code).join(', ');
+        setFeedback([fieldMsg ?? err.message, flags ? `Open flags: ${flags}` : null].filter(Boolean).join(' '));
+      } else {
+        setFeedback('Action failed. Please retry.');
+      }
     },
   });
 
@@ -124,7 +135,7 @@ export function OfficerPortalPage() {
       <div className="space-y-6">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-teal-primary dark:text-mint">
-            {t('app.syntheticDataLabel')} · Assigned Cases Only (RBAC Enforced)
+            Assigned cases only
           </p>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight">
             {t('officer.title')}
@@ -148,7 +159,13 @@ export function OfficerPortalPage() {
         </div>
 
         {feedback && (
-          <div role="status" className="rounded-xl border border-mint bg-teal-soft px-4 py-2.5 text-xs font-bold text-teal-deep">
+          <div
+            role={feedbackError ? 'alert' : 'status'}
+            className={cn(
+              'rounded-xl border px-4 py-2.5 text-xs font-bold',
+              feedbackError ? 'border-rose-300 bg-rose-50 text-rose-900' : 'border-mint bg-teal-soft text-teal-deep',
+            )}
+          >
             {feedback}
           </div>
         )}
@@ -171,7 +188,7 @@ export function OfficerPortalPage() {
                 <option value="correction_required">Correction Required</option>
                 <option value="under_officer_review">Under Review</option>
                 <option value="returned_for_clarification">Returned</option>
-                <option value="demo_registration_completed">Demo Verified</option>
+                <option value="registration_completed">{t('status.registration_completed')}</option>
               </SelectInput>
             </CardHeader>
             <div className="max-h-[560px] overflow-y-auto divide-y divide-border">
@@ -236,12 +253,12 @@ export function OfficerPortalPage() {
                       <div className="space-y-2">
                         <p className="text-xs font-bold uppercase text-teal-primary dark:text-mint flex items-center gap-1.5">
                           <FileImage className="h-4 w-4" aria-hidden="true" />
-                          Sample ID Specimen ({idDoc?.extraction?.overall_confidence ?? 0}% OCR conf.)
+                          ID document ({idDoc?.extraction?.overall_confidence ?? 0}% OCR conf.)
                         </p>
                         {idDoc ? (
                           <AuthorizedDocPreview docUuid={idDoc.uuid} alt="Authorized sample ID preview" />
                         ) : (
-                          <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">No identity specimen uploaded.</div>
+                          <div className="rounded-xl border border-border p-4 text-xs text-muted-foreground">No identity document uploaded.</div>
                         )}
                       </div>
 
@@ -328,10 +345,10 @@ export function OfficerPortalPage() {
                           size="sm"
                           variant="primary"
                           disabled={actionMut.isPending}
-                          onClick={() => actionMut.mutate({ action: 'approve_demo' })}
+                          onClick={() => actionMut.mutate({ action: 'approve' })}
                         >
                           <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                          {t('officer.approveDemo')}
+                          {t('officer.approve')}
                         </Button>
                         <Button
                           size="sm"

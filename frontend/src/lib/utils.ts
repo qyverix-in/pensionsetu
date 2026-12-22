@@ -62,8 +62,9 @@ export function statusColorClass(status: string): string {
     ready_to_submit: 'bg-teal-soft text-teal-deep border-mint dark:bg-teal-deep dark:text-mint dark:border-teal-primary',
     payment_pending: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-800',
     submitted: 'bg-indigo-50 text-indigo-800 border-indigo-200 dark:bg-indigo-950/50 dark:text-indigo-200 dark:border-indigo-800',
-    demo_registration_completed: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800',
+    registration_completed: 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-200 dark:border-emerald-800',
     returned_for_clarification: 'bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-200 dark:border-orange-800',
+    withdrawn: 'bg-zinc-100 text-zinc-600 border-zinc-200 line-through dark:bg-zinc-900 dark:text-zinc-400 dark:border-zinc-700',
   };
   return map[status] ?? map.draft;
 }

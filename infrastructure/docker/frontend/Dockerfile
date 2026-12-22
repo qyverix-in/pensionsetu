@@ -3,16 +3,16 @@ FROM node:22-alpine AS builder
 WORKDIR /app
 
 COPY frontend/package.json frontend/package-lock.json* ./
-RUN npm ci || npm install
+# postinstall copies the on-device OCR engine into public/tesseract, so it needs its script.
+COPY frontend/scripts ./scripts
+RUN npm ci --no-audit --no-fund
 
 COPY frontend/ ./
 
 ARG VITE_API_BASE_URL=/api
 ARG VITE_APP_NAME=PensionSetu
-ARG VITE_DEMO_MODE_ENABLED=false
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
 ENV VITE_APP_NAME=$VITE_APP_NAME
-ENV VITE_DEMO_MODE_ENABLED=$VITE_DEMO_MODE_ENABLED
 
 RUN npm run build
 

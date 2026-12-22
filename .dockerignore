@@ -1,0 +1,22 @@
+# Keep secrets, local state and host-built dependencies out of image build contexts.
+.git
+.github
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules
+backend/vendor
+backend/storage/app/private/**
+backend/storage/app/public/**
+backend/storage/framework/cache/**
+backend/storage/framework/sessions/**
+backend/storage/framework/views/**
+backend/storage/logs/**
+backend/bootstrap/cache/*.php
+backend/database/*.sqlite
+backend/.phpunit.result.cache
+frontend/dist
+frontend/*.tsbuildinfo
+tests/e2e/test-results
+tests/e2e/playwright-report
+docs

@@ -8,13 +8,15 @@ stateDiagram-v2
     correction_required --> ready_to_submit : Citizen fixes field or document
     correction_required --> under_officer_review : Citizen requests human review
     ready_to_submit --> under_officer_review : Optional officer check
-    ready_to_submit --> payment_pending : Simulated payment fails
-    payment_pending --> demo_registration_completed : Retry payment succeeds + DEMO-PRAN issued
-    ready_to_submit --> demo_registration_completed : Simulated payment succeeds + DEMO-PRAN issued
+    ready_to_submit --> payment_pending : Payment declined
+    payment_pending --> registration_completed : Retry payment succeeds + CRA issues PRAN
+    ready_to_submit --> registration_completed : Payment succeeds + CRA issues PRAN
     under_officer_review --> correction_required : Officer requests correction or replacement
     under_officer_review --> returned_for_clarification : Officer returns for clarification
     returned_for_clarification --> under_officer_review : Citizen resubmits clarification
-    under_officer_review --> demo_registration_completed : Officer approves demo verification
+    under_officer_review --> ready_to_submit : Officer approves verification
+    draft --> withdrawn : Applicant withdraws
+    ready_to_submit --> withdrawn : Applicant withdraws
 ```
 
 ## End-to-End Guarantees

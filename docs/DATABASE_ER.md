@@ -39,5 +39,5 @@ erDiagram
 
 - Sensitive columns (`mobile_encrypted`, `email_encrypted`, `pan_reference_encrypted`, `reference_encrypted`, `fetched_payload_encrypted`, `raw_text_encrypted`, `account_number_encrypted`) use Laravel `encrypted` casts.
 - Non-sensitive masked display columns (`mobile_masked`, `email_masked`, `account_masked`) power API responses so raw PII is never leaked.
-- Idempotency uniqueness constraints on `payment_transactions.idempotency_key`, `application_checkpoints.idempotency_key`, and `applications.demo_pran`.
+- Idempotency uniqueness constraints on `payment_transactions.idempotency_key`, `application_checkpoints.idempotency_key`, and `applications.pran`.
 - Evaluation dataset (`evaluation_cases`, `evaluation_runs`, `evaluation_results`) is stored strictly separate from the 102 synthetic dashboard applications.

@@ -14,10 +14,11 @@ class Application extends Model
     use SoftDeletes;
 
     protected $fillable = [
-        'uuid', 'reference_number', 'user_id', 'status', 'kyc_route', 'language',
+        'uuid', 'reference_number', 'user_id', 'status', 'kyc_route', 'journey_type', 'language',
         'current_step', 'completed_steps', 'readiness_score', 'readiness_breakdown',
-        'is_demo', 'demo_scenario', 'assisted_mode', 'demo_pran', 'idempotency_key',
+        'is_demo', 'demo_scenario', 'assisted_mode', 'pran', 'idempotency_key',
         'version', 'esign_completed', 'esign_at', 'last_saved_at', 'submitted_at', 'completed_at',
+        'pran_generated_at', 'profile_completed_at', 'reminder_consent', 'last_reminder_at',
     ];
 
     protected function casts(): array
@@ -32,6 +33,10 @@ class Application extends Model
             'last_saved_at' => 'datetime',
             'submitted_at' => 'datetime',
             'completed_at' => 'datetime',
+            'pran_generated_at' => 'datetime',
+            'profile_completed_at' => 'datetime',
+            'reminder_consent' => 'boolean',
+            'last_reminder_at' => 'datetime',
         ];
     }
 
@@ -68,10 +73,12 @@ class Application extends Model
 
     public function requiredDocuments(): array
     {
-        // Dynamic document list by KYC route — avoids duplicate uploads when verified info exists
+        // Dynamic document list by KYC route — never ask for what an authorised source already
+        // verified: KYC registries supply identity + address; bank KYC also vouches for the
+        // bank account, so no bank proof is needed either.
         return match ($this->kyc_route) {
             'aadhaar_otp', 'digilocker', 'ckyc' => ['photo', 'signature', 'bank_proof'],
-            'bank_kyc' => ['identity_proof', 'photo', 'signature'],
+            'bank_kyc' => ['photo', 'signature'],
             default => ['identity_proof', 'address_proof', 'photo', 'signature', 'bank_proof'],
         };
     }

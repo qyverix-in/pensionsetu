@@ -2,9 +2,12 @@
 
 namespace App\Services\Validation;
 
+use App\Services\Matching\NameMatcher;
+
 use App\Models\Application;
 use App\Services\Providers\MockBankVerificationProvider;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class ValidationEngine
 {
@@ -23,12 +26,53 @@ class ValidationEngine
         ]);
 
         $results = $this->evaluateApplicationData($app);
-        $readiness = $this->calculateReadiness($app, $results);
 
-        $app->validationResults()->delete();
-        foreach ($results as $row) {
-            $app->validationResults()->create($row);
+        // Preserve officer decisions: if an officer resolved/waived a flag and the underlying
+        // data has not changed (same rule, field and observed value), keep that resolution
+        // instead of re-opening it on every autosave.
+        $previousResolutions = $app->validationResults()
+            ->whereIn('status', ['resolved', 'waived'])
+            ->whereNotNull('resolved_by')
+            ->where('severity', '!=', 'passed')
+            ->get()
+            ->keyBy(fn ($r) => self::resolutionKey($r->rule_code, $r->field_path, $r->actual_value));
+
+        // Applicant confirmations ("both spellings are my name") survive autosaves too, as long
+        // as the compared values are unchanged. They only ever apply to warnings.
+        $previousAcks = $app->validationResults()
+            ->where('status', 'acknowledged')
+            ->whereNotNull('acknowledged_at')
+            ->get()
+            ->keyBy(fn ($r) => self::resolutionKey($r->rule_code, $r->field_path, $r->actual_value) . '|' . $r->expected_value);
+
+        foreach ($results as &$row) {
+            if (($row['severity'] ?? 'passed') === 'passed') {
+                continue;
+            }
+            $key = self::resolutionKey($row['rule_code'], $row['field_path'], $row['actual_value'] ?? null);
+            $ack = $previousAcks->get($key . '|' . ($row['expected_value'] ?? ''));
+            if ($ack && ($row['severity'] ?? '') === 'warning') {
+                $row['status'] = 'acknowledged';
+                $row['acknowledged_at'] = $ack->acknowledged_at;
+                continue;
+            }
+            if ($prev = $previousResolutions->get($key)) {
+                $row['status'] = $prev->status;
+                $row['resolved_by'] = $prev->resolved_by;
+                $row['resolved_at'] = $prev->resolved_at;
+                $row['resolution_note'] = $prev->resolution_note;
+            }
         }
+        unset($row);
+
+        $readiness = $this->calculateReadiness($app, self::effectiveResults($results));
+
+        DB::transaction(function () use ($app, $results) {
+            $app->validationResults()->delete();
+            foreach ($results as $row) {
+                $app->validationResults()->create($row);
+            }
+        });
 
         $app->update([
             'readiness_score' => $readiness['score'],
@@ -39,6 +83,51 @@ class ValidationEngine
             'results' => $results,
             'readiness' => $readiness,
         ];
+    }
+
+    /**
+     * Issues that still block submission: open (not officer-resolved) and severe.
+     */
+    public static function blockingIssues(array $results): array
+    {
+        return array_values(array_filter($results, fn ($r) => ($r['status'] ?? 'open') === 'open'
+            && in_array($r['severity'] ?? '', ['correction_required', 'human_review_required'], true)));
+    }
+
+    /**
+     * Results with officer-resolved/waived issues treated as cleared.
+     */
+    public static function effectiveResults(array $results): array
+    {
+        return array_values(array_filter($results, fn ($r) => ($r['severity'] ?? 'passed') === 'passed'
+            || ($r['status'] ?? 'open') === 'open'));
+    }
+
+    /** @return array{en: string, te: string, hi: string} */
+    private static function describeNameReasons(array $reasons): array
+    {
+        $map = [
+            'initials' => ['initials used', 'ఇనిషియల్స్ వాడారు', 'आद्याक्षर (इनिशियल) प्रयोग'],
+            'word_order' => ['words in a different order', 'పదాల క్రమం వేరు', 'शब्दों का क्रम अलग'],
+            'transliteration' => ['a different English spelling', 'ఇంగ్లీష్ స్పెల్లింగ్ వేరు', 'अंग्रेज़ी वर्तनी अलग'],
+            'extra_name_part' => ['one record has an extra name part', 'ఒక రికార్డులో అదనపు పేరు భాగం ఉంది', 'एक रिकॉर्ड में नाम का अतिरिक्त भाग है'],
+            'spelling' => ['a small spelling difference', 'చిన్న స్పెల్లింగ్ తేడా', 'वर्तनी में छोटा अंतर'],
+        ];
+        $en = $te = $hi = [];
+        foreach ($reasons as $r) {
+            if (isset($map[$r])) {
+                [$en[], $te[], $hi[]] = $map[$r];
+            }
+        }
+        if (!$en) {
+            [$en[], $te[], $hi[]] = $map['spelling'];
+        }
+        return ['en' => implode(', ', $en), 'te' => implode(', ', $te), 'hi' => implode(', ', $hi)];
+    }
+
+    private static function resolutionKey(string $rule, ?string $field, ?string $actual): string
+    {
+        return $rule . '|' . ($field ?? '') . '|' . ($actual ?? '');
     }
 
     /**
@@ -64,9 +153,9 @@ class ValidationEngine
             'Applicant full name is required.',
             'దరఖాస్తుదారు పూర్తి పేరు తప్పనిసరి.',
             'आवेदक का पूरा नाम अनिवार्य है।',
-            'Enter your name matching your sample identity document.',
-            'మీ నమూనా ఐడీలోని పేరును నమోదు చేయండి.',
-            'अपने नमूना आईडी के अनुसार पूरा नाम दर्ज करें।',
+            'Enter your name exactly as it appears on your identity document.',
+            'మీ ఐడీ పత్రంలోని పేరును నమోదు చేయండి.',
+            'अपने आईडी दस्तावेज़ के अनुसार पूरा नाम दर्ज करें।',
         );
 
         $this->checkRequired(
@@ -155,21 +244,22 @@ class ValidationEngine
             $label = implode(', ', array_map(fn ($d) => str_replace('_', ' ', $d), $missingDocs));
             $out[] = $this->issue(
                 'DOC_MISSING_REQUIRED', 'documents', 'documents', 5, 'correction_required',
-                "Required sample document(s) pending for selected KYC route: {$label}.",
-                "ఎంచుకున్న KYC మార్గానికి ఈ నమూనా డాక్యుమెంట్లు అవసరం: {$label}.",
-                "चुने गए KYC मार्ग के लिए आवश्यक नमूना दस्तावेज़ लंबित हैं: {$label}.",
-                'Upload fictional specimen documents in Step 5.',
-                'దశ 5 లో కల్పిత నమూనా డాక్యుమెంట్లను అప్‌లోడ్ చేయండి.',
-                'चरण 5 में काल्पनिक नमूना दस्तावेज़ अपलोड करें।',
+                "Required document(s) pending for the selected KYC route: {$label}.",
+                "ఎంచుకున్న KYC మార్గానికి ఈ డాక్యుమెంట్లు అవసరం: {$label}.",
+                "चुने गए KYC मार्ग के लिए आवश्यक दस्तावेज़ लंबित हैं: {$label}.",
+                'Upload the required documents in Step 5.',
+                'దశ 5 లో అవసరమైన డాక్యుమెంట్లను అప్‌లోడ్ చేయండి.',
+                'चरण 5 में आवश्यक दस्तावेज़ अपलोड करें।',
                 implode(', ', $requiredDocs),
                 'Missing: ' . $label,
             );
         } else {
-            $out[] = $this->passed('DOC_MISSING_REQUIRED', 'documents', 'documents', 5, 'All required route-specific sample documents are uploaded.');
+            $out[] = $this->passed('DOC_MISSING_REQUIRED', 'documents', 'documents', 5, 'All required documents for the KYC route are uploaded.');
         }
 
         // 5. Document Quality Checks (blur, glare, brightness, incomplete)
-        foreach ($app->documents as $doc) {
+        // Only current document versions are checked; superseded uploads no longer block the applicant.
+        foreach ($app->documents->where('status', '!=', 'replaced') as $doc) {
             if ($doc->is_blurry || $doc->is_glared || $doc->is_low_brightness || $doc->is_incomplete) {
                 $issues = array_filter([
                     $doc->is_blurry ? 'blurry' : null,
@@ -180,9 +270,9 @@ class ValidationEngine
                 $summary = implode(', ', $issues);
                 $out[] = $this->issue(
                     'DOC_QUALITY_ISSUE', 'document_quality', "documents.{$doc->doc_type}", 5, 'correction_required',
-                    "Sample {$doc->doc_type} has quality issues: {$summary}.",
-                    "నమూనా డాక్యుమెంట్‌లో నాణ్యత లోపాలు ఉన్నాయి: {$summary}.",
-                    "नमूना दस्तावेज़ में गुणवत्ता समस्याएँ मिलीं: {$summary}.",
+                    "Uploaded {$doc->doc_type} has quality issues: {$summary}.",
+                    "డాక్యుమెంట్‌లో నాణ్యత లోపాలు ఉన్నాయి: {$summary}.",
+                    "दस्तावेज़ में गुणवत्ता समस्याएँ मिलीं: {$summary}.",
                     'Rescan in even lighting with all four corners visible, or request human review.',
                     'మంచి వెలుతురులో నాలుగు మూలలు కనిపించేలా మళ్ళీ స్కాన్ చేయండి.',
                     'अच्छी रोशनी में चारों कोनों को दिखाते हुए पुनः स्कैन करें।',
@@ -196,17 +286,17 @@ class ValidationEngine
         if ($idExtraction && $idExtraction->overall_confidence < self::OCR_CONFIDENCE_THRESHOLD) {
             $out[] = $this->issue(
                 'DOC_LOW_CONFIDENCE', 'ocr', 'documents.identity_proof', 5, 'human_review_required',
-                "Sample ID OCR confidence is low ({$idExtraction->overall_confidence}%). Verify extracted values manually.",
-                "నమూనా ఐడీ OCR విశ్వసనీయత తక్కువగా ఉంది ({$idExtraction->overall_confidence}%). దయచేసి మాన్యువల్‌గా సరిచూడండి.",
-                "नमूना आईडी OCR विश्वसनीयता कम है ({$idExtraction->overall_confidence}%)। कृपया मैन्युअल रूप से जाँचें।",
-                'Upload a sharper specimen or request officer review. Do not rely solely on low-confidence OCR.',
+                "ID document OCR confidence is low ({$idExtraction->overall_confidence}%). Verify extracted values manually.",
+                "ఐడీ పత్రం OCR విశ్వసనీయత తక్కువగా ఉంది ({$idExtraction->overall_confidence}%). దయచేసి మాన్యువల్‌గా సరిచూడండి.",
+                "आईडी दस्तावेज़ OCR विश्वसनीयता कम है ({$idExtraction->overall_confidence}%)। कृपया मैन्युअल रूप से जाँचें।",
+                'Upload a sharper image or request officer review. Do not rely solely on low-confidence OCR.',
                 'స్పష్టమైన చిత్రాన్ని అప్‌లోడ్ చేయండి లేదా అధికారి సమీక్ష కోరండి.',
                 'स्पष्ट छवि अपलोड करें या अधिकारी समीक्षा का अनुरोध करें।',
                 ">= " . self::OCR_CONFIDENCE_THRESHOLD . "%",
                 $idExtraction->overall_confidence . '%',
             );
         } elseif ($idExtraction) {
-            $out[] = $this->passed('DOC_LOW_CONFIDENCE', 'ocr', 'documents.identity_proof', 5, "Sample ID OCR confidence ({$idExtraction->overall_confidence}%) passed threshold.");
+            $out[] = $this->passed('DOC_LOW_CONFIDENCE', 'ocr', 'documents.identity_proof', 5, "ID document OCR confidence ({$idExtraction->overall_confidence}%) passed threshold.");
         }
 
         // 7. Cross-Document DOB Check (prefers OCR doc DOB, falls back to verified mock KYC DOB)
@@ -217,15 +307,20 @@ class ValidationEngine
         if ($formDob && $referenceDob) {
             $refNorm = Carbon::parse($referenceDob)->format('Y-m-d');
             if ($formDob !== $refNorm) {
-                // Exact requested EN/TE/HI wording!
+                $f = Carbon::parse($formDob)->format('d/m/Y');
+                $r = Carbon::parse($refNorm)->format('d/m/Y');
+                $src = $idExtraction?->extracted_fields['dob'] ?? null ? 'ID document' : 'verified KYC record';
+                $srcTe = $src === 'ID document' ? 'ఐడీ పత్రంలో' : 'ధృవీకరించిన KYC రికార్డులో';
+                $srcHi = $src === 'ID document' ? 'पहचान पत्र में' : 'सत्यापित KYC रिकॉर्ड में';
+                $what = substr($formDob, 0, 4) !== substr($refNorm, 0, 4) ? 'birth year' : 'date of birth';
                 $out[] = $this->issue(
                     'MATCH_DOB_DOC', 'cross_document', 'profile.dob', 3, 'correction_required',
-                    'The birth year on your form differs from your ID. Please check it before continuing.',
-                    'మీ పుట్టిన సంవత్సరం సరిపోలడం లేదు. దయచేసి ఫారమ్‌లో సరిచూసుకోండి.',
-                    'आपकी जन्म तिथि आपके पहचान पत्र से मेल नहीं खाती। कृपया आगे बढ़ने से पहले फ़ॉर्म में इसकी जाँच करें।',
-                    'Update Date of Birth in Step 3, replace the sample ID if incorrect, or request human officer review.',
-                    'దశ 3 లో పుట్టిన తేదీని సవరించండి, లేదా తగిన నమూనా ఐడీని అప్‌లోడ్ చేయండి, లేదా అధికారి సమీక్ష కోరండి.',
-                    'चरण 3 में जन्म तिथि सुधारें, नमूना आईडी बदलें, या अधिकारी समीक्षा का अनुरोध करें।',
+                    "Your form says {$f}, but your {$src} says {$r}. The {$what} must match exactly, otherwise your KYC can be rejected.",
+                    "ఫారమ్‌లో {$f} ఉంది, కానీ మీ {$srcTe} {$r} ఉంది. పుట్టిన తేదీ సరిగ్గా సరిపోలాలి, లేకపోతే KYC తిరస్కరించబడవచ్చు.",
+                    "फ़ॉर्म में {$f} लिखा है, लेकिन आपके {$srcHi} {$r} है। जन्म तिथि बिल्कुल मेल खानी चाहिए, वरना KYC अस्वीकार हो सकता है।",
+                    "If {$r} is correct, change the date on your form. If your form is correct, upload a corrected ID document or ask for an officer review.",
+                    "{$r} సరైనదైతే ఫారమ్‌లో తేదీ మార్చండి. ఫారమ్ సరైనదైతే సరైన ఐడీ పత్రాన్ని అప్‌లోడ్ చేయండి లేదా అధికారి సమీక్ష కోరండి.",
+                    "यदि {$r} सही है तो फ़ॉर्म में तिथि बदलें। यदि फ़ॉर्म सही है तो सही पहचान पत्र अपलोड करें या अधिकारी समीक्षा माँगें।",
                     $refNorm,
                     $formDob,
                 );
@@ -234,37 +329,41 @@ class ValidationEngine
             }
         }
 
-        // 8. Cross-Document Name Check (conservative fuzzy match — NEVER auto-rejects!)
+        // 8. Cross-Document Name Check — tolerant of initials, word order, honorifics and
+        // transliteration. NEVER auto-rejects: likely matches ask the applicant to confirm,
+        // unlikely ones go to a human officer.
         $referenceName = $idExtraction?->extracted_fields['full_name']
             ?? ($latestKyc?->fetched_summary['full_name'] ?? null);
         if (!empty($profile?->full_name) && !empty($referenceName)) {
-            $score = MockBankVerificationProvider::nameSimilarityPercent($profile->full_name, $referenceName);
-            if ($score < 72) {
+            $m = NameMatcher::compare($profile->full_name, $referenceName);
+            $score = $m['score'];
+            $why = self::describeNameReasons($m['reasons']);
+            if ($m['verdict'] === NameMatcher::REVIEW) {
                 $out[] = $this->issue(
                     'MATCH_NAME_DOC', 'cross_document', 'profile.full_name', 3, 'human_review_required',
-                    "Entered name differs noticeably from the sample ID ({$score}% similarity). Human review advised.",
-                    "నమోదు చేసిన పేరు నమూనా ఐడీతో భిన్నంగా ఉంది ({$score}% సరిపోలిక). అధికారి సమీక్ష సూచించబడుతోంది.",
-                    "दर्ज नाम नमूना आईडी से काफी भिन्न है ({$score}% मिलान)। मानव समीक्षा की सलाह दी जाती है।",
-                    'Confirm spelling or request verification officer review.',
-                    'పేరు స్పెల్లింగ్ సరిచూసుకోండి లేదా అధికారి సమీక్ష కోరండి.',
-                    'वर्तनी की पुष्टि करें या अधिकारी समीक्षा का अनुरोध करें।',
+                    "The name on your form (\"{$profile->full_name}\") looks different from your record (\"{$referenceName}\"). A verification officer will check it — this is not a rejection.",
+                    "ఫారమ్‌లోని పేరు (\"{$profile->full_name}\") మీ రికార్డులోని పేరు (\"{$referenceName}\") కంటే భిన్నంగా ఉంది. అధికారి పరిశీలిస్తారు — ఇది తిరస్కరణ కాదు.",
+                    "फ़ॉर्म का नाम (\"{$profile->full_name}\") आपके रिकॉर्ड के नाम (\"{$referenceName}\") से अलग दिखता है। अधिकारी इसकी जाँच करेंगे — यह अस्वीकृति नहीं है।",
+                    'Correct the spelling if it was a typing mistake. If both names are yours, ask for an officer review.',
+                    'టైపింగ్ పొరపాటు అయితే సరిచేయండి. రెండు పేర్లూ మీవే అయితే అధికారి సమీక్ష కోరండి.',
+                    'टाइपिंग की गलती हो तो सुधारें। यदि दोनों नाम आपके हैं तो अधिकारी समीक्षा माँगें।',
                     $referenceName,
                     $profile->full_name,
                 );
-            } elseif ($score < 90) {
+            } elseif ($m['verdict'] === NameMatcher::CONFIRM) {
                 $out[] = $this->issue(
                     'MATCH_NAME_DOC', 'cross_document', 'profile.full_name', 3, 'warning',
-                    "Minor spelling variation between form name and sample ID ({$score}% similarity).",
-                    "ఫారమ్ పేరు మరియు నమూనా ఐడీ మధ్య చిన్న స్పెల్లింగ్ తేడా ఉంది ({$score}% సరిపోలిక).",
-                    "फ़ॉर्म नाम और नमूना आईडी के बीच मामूली अंतर है ({$score}% मिलान)।",
-                    'Review spelling before submission; minor variations will not auto-reject.',
-                    'సమర్పించే ముందు స్పెల్లింగ్ సరిచూసుకోండి.',
-                    'जमा करने से पहले वर्तनी जाँचें।',
+                    "Your form says \"{$profile->full_name}\" and your record says \"{$referenceName}\" ({$why['en']}). Please confirm both are your name.",
+                    "ఫారమ్‌లో \"{$profile->full_name}\", రికార్డులో \"{$referenceName}\" ఉంది ({$why['te']}). రెండూ మీ పేరేనని నిర్ధారించండి.",
+                    "फ़ॉर्म में \"{$profile->full_name}\" और रिकॉर्ड में \"{$referenceName}\" है ({$why['hi']})। पुष्टि करें कि दोनों आपका ही नाम है।",
+                    'Tap "Yes, both are my name", or correct the spelling on your form.',
+                    '"అవును, రెండూ నా పేరే" నొక్కండి, లేదా ఫారమ్‌లో స్పెల్లింగ్ సరిచేయండి.',
+                    '"हाँ, दोनों मेरा नाम है" दबाएँ, या फ़ॉर्म में वर्तनी सुधारें।',
                     $referenceName,
                     $profile->full_name,
                 );
             } else {
-                $out[] = $this->passed('MATCH_NAME_DOC', 'cross_document', 'profile.full_name', 3, "Applicant name matches sample ID ({$score}%).");
+                $out[] = $this->passed('MATCH_NAME_DOC', 'cross_document', 'profile.full_name', 3, "Applicant name matches the record ({$score}%).");
             }
         }
 
@@ -290,10 +389,10 @@ class ValidationEngine
             if (!empty($bank->ifsc_code) && !preg_match('/^[A-Z]{4}0[A-Z0-9]{6}$/i', $bank->ifsc_code)) {
                 $out[] = $this->issue(
                     'FMT_INVALID_IFSC', 'bank', 'bank.ifsc_code', 6, 'correction_required',
-                    'IFSC code format is invalid. Use 11-character format such as DEMO0001024.',
-                    'IFSC కోడ్ ఫార్మాట్ తప్పుగా ఉంది (ఉదా: DEMO0001024).',
-                    'IFSC कोड प्रारूप अमान्य है (उदाहरण: DEMO0001024)।',
-                    'Verify the 11-character demo IFSC in Step 6.',
+                    'IFSC code format is invalid. Use the 11-character code, e.g. SBIN0001234.',
+                    'IFSC కోడ్ ఫార్మాట్ తప్పుగా ఉంది (ఉదా: SBIN0001234).',
+                    'IFSC कोड प्रारूप अमान्य है (उदाहरण: SBIN0001234)।',
+                    'Verify the 11-character IFSC in Step 6.',
                     'దశ 6 లో IFSC కోడ్‌ను సరిచూసుకోండి.',
                     'चरण 6 में IFSC कोड जाँचें।',
                     'AAAA0XXXXXX',
@@ -399,11 +498,11 @@ class ValidationEngine
             $out[] = $this->passed('CONSENT_MISSING', 'consent', 'consents', 2, 'Consent recorded and active.');
         }
 
-        // 14. Duplicate active application check (outside isolated demo scenarios)
-        if (!$app->is_demo) {
+        // 14. Duplicate active application check
+        {
             $dupExists = Application::where('user_id', $app->user_id)
                 ->where('id', '!=', $app->id)
-                ->whereIn('status', ['submitted', 'under_officer_review', 'demo_registration_completed'])
+                ->whereIn('status', ['submitted', 'under_officer_review', 'registration_completed'])
                 ->exists();
             if ($dupExists) {
                 $out[] = $this->issue(
@@ -519,10 +618,11 @@ class ValidationEngine
             ],
             [
                 'key' => 'documents',
-                'label' => 'Required Sample Documents',
+                'label' => 'Required Documents',
                 'points' => 15,
-                'complete' => empty(array_diff($app->requiredDocuments(), $app->documents->pluck('doc_type')->unique()->all()))
-                    && !$app->documents->contains(fn ($d) => $d->is_blurry || $d->is_glared || $d->is_low_brightness || $d->is_incomplete),
+                // Only the current version of each document counts; replaced uploads must not penalise readiness.
+                'complete' => empty(array_diff($app->requiredDocuments(), $app->documents->where('status', '!=', 'replaced')->pluck('doc_type')->unique()->all()))
+                    && !$app->documents->where('status', '!=', 'replaced')->contains(fn ($d) => $d->is_blurry || $d->is_glared || $d->is_low_brightness || $d->is_incomplete),
             ],
             [
                 'key' => 'cross_checks',

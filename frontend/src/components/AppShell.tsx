@@ -10,16 +10,18 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  PlayCircle,
   FlaskConical,
   Sun,
   Moon,
   Menu,
   X,
   Home,
+  ClipboardCheck,
+  LifeBuoy,
+  BookOpen,
 } from 'lucide-react';
+import { AccessibilityMenu } from '@/components/AccessibilityMenu';
 import { BrandMark } from '@/components/BrandMark';
-import { DemoBanner } from '@/components/DemoBanner';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { SetuAssistantWidget } from '@/components/SetuAssistantWidget';
 import { useAuth } from '@/contexts/AuthContext';
@@ -40,8 +42,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const navItems = (() => {
     const common = [
-      { to: '/demo', label: t('nav.demo'), icon: PlayCircle },
-      { to: '/evaluation', label: t('nav.evaluation'), icon: FlaskConical },
       { to: '/settings', label: t('nav.settings'), icon: Settings },
     ];
     if (user?.role === 'officer') {
@@ -54,14 +54,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return [
         { to: '/admin', label: t('nav.admin'), icon: BarChart3 },
         { to: '/officer', label: t('nav.officer'), icon: ShieldCheck },
+        { to: '/evaluation', label: t('nav.evaluation'), icon: FlaskConical },
         ...common,
       ];
     }
+    // Citizens: the same plain actions as the home screen, in the same order.
     return [
       { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
-      { to: '/onboarding', label: t('nav.onboarding'), icon: FileText },
+      { to: '/continue', label: t('nav.myApplication'), icon: FileText },
+      { to: '/status', label: t('nav.tracking'), icon: Activity },
+      { to: '/help', label: t('nav.help'), icon: LifeBuoy },
+      { to: '/profile-check', label: t('nav.profileCheck'), icon: ClipboardCheck },
       { to: '/fix-before-submit', label: t('nav.fixBeforeSubmit'), icon: AlertTriangle },
-      { to: '/tracking', label: t('nav.tracking'), icon: Activity },
+      { to: '/learn', label: t('nav.learn'), icon: BookOpen },
       ...common,
     ];
   })();
@@ -73,7 +78,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <a href="#main-content" className="skip-link">
         {t('app.skipToContent')}
       </a>
-      <DemoBanner />
 
       <div className="flex flex-1 min-w-0">
         {/* Desktop Sidebar */}
@@ -108,12 +112,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="p-4 border-t border-border space-y-3">
-            <LanguageSwitcher className="w-full justify-between" />
+            <div className="flex items-center gap-2">
+              <LanguageSwitcher className="flex-1 justify-between" />
+              <AccessibilityMenu />
+            </div>
             {user && (
               <div className="rounded-xl bg-ivory p-3 border border-border dark:bg-[#0B2D2E]">
                 <p className="text-sm font-bold text-teal-deep dark:text-white truncate">{user.name}</p>
                 <p className="text-[11px] uppercase tracking-wider font-semibold text-teal-primary dark:text-mint">
-                  {user.role} {user.is_demo ? '· demo' : ''}
+                  {user.role}
                 </p>
                 <div className="mt-2.5 flex items-center gap-2">
                   <button
@@ -148,14 +155,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </Link>
             <div className="flex items-center gap-1.5">
               <LanguageSwitcher compact />
-              <button
-                type="button"
-                aria-label={t('a11y.darkMode')}
-                onClick={() => update({ darkMode: !settings.darkMode })}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white text-teal-deep dark:bg-[#0B2D2E] dark:text-mint"
-              >
-                {settings.darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </button>
+              <AccessibilityMenu />
               <button
                 type="button"
                 aria-label="Toggle menu"

@@ -1,13 +1,80 @@
 <?php
 
 return [
-    'demo_mode' => filter_var(env('DEMO_MODE_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
-    'demo_session_ttl_minutes' => (int) env('DEMO_SESSION_TTL_MINUTES', 60),
+    // Legal notice shown in the UI, PDFs and the public config endpoint. Have it reviewed by counsel.
+    'disclaimer' => env('PENSIONSETU_DISCLAIMER', 'PensionSetu is operated by Qyverix Software Solutions and is not affiliated with, endorsed by, or certified by PFRDA or any government authority.'),
     'upload_max_kb' => (int) env('PENSIONSETU_UPLOAD_MAX_MB', 5) * 1024,
-    'retention_days' => (int) env('PENSIONSETU_DEMO_RETENTION_DAYS', 30),
+    // Abandoned drafts (no activity) are purged after this many days, documents included.
+    'draft_retention_days' => (int) env('PENSIONSETU_DRAFT_RETENTION_DAYS', 180),
+    'audit_retention_days' => (int) env('PENSIONSETU_AUDIT_RETENTION_DAYS', 2555), // ~7 years
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:5173'),
     'consent_version' => '2026.1',
     'dataset_version' => 'ps-eval-v1.0-24cases',
+
+    'auth' => [
+        // Failed password attempts per account before a temporary lockout.
+        'max_login_attempts' => (int) env('PENSIONSETU_MAX_LOGIN_ATTEMPTS', 5),
+        'lockout_seconds' => (int) env('PENSIONSETU_LOCKOUT_SECONDS', 900),
+        'otp_resend_cooldown_seconds' => (int) env('PENSIONSETU_OTP_COOLDOWN_SECONDS', 60),
+        'otp_max_per_hour' => (int) env('PENSIONSETU_OTP_MAX_PER_HOUR', 5),
+        // OTP login may create a citizen account for an unknown mobile number.
+        'otp_auto_register' => filter_var(env('PENSIONSETU_OTP_AUTO_REGISTER', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
+    'providers' => [
+        // 'mock' drivers simulate external systems for local development and automated tests.
+        // Production must bind licensed adapters (UIDAI/DigiLocker/CKYC, bank penny-drop,
+        // payment gateway, CRA). Mock drivers refuse to run in production unless explicitly allowed.
+        'allow_simulated_in_production' => filter_var(env('PENSIONSETU_ALLOW_SIMULATED_PROVIDERS', false), FILTER_VALIDATE_BOOLEAN),
+        'identity' => env('PENSIONSETU_IDENTITY_DRIVER', 'mock'),
+        'bank' => env('PENSIONSETU_BANK_DRIVER', 'mock'),
+        'payment' => env('PENSIONSETU_PAYMENT_DRIVER', 'mock'),
+        'cra' => env('PENSIONSETU_CRA_DRIVER', 'mock'),
+    ],
+
+    // NPS Pension Fund Managers offered to applicants. VERIFY against PFRDA's current
+    // registered PFM list before go-live; edit here (codes are stored on applications).
+    'fund_managers' => [
+        'SBI' => 'SBI Pension Funds Pvt. Ltd.',
+        'LIC' => 'LIC Pension Fund Ltd.',
+        'UTI' => 'UTI Retirement Solutions Ltd.',
+        'HDFC' => 'HDFC Pension Fund Management Ltd.',
+        'ICICI' => 'ICICI Prudential Pension Funds Management Co. Ltd.',
+        'KOTAK' => 'Kotak Mahindra Pension Fund Ltd.',
+        'ABSL' => 'Aditya Birla Sun Life Pension Management Ltd.',
+        'TATA' => 'Tata Pension Management Ltd.',
+        'AXIS' => 'Axis Pension Fund Management Ltd.',
+        'DSP' => 'DSP Pension Fund Managers Pvt. Ltd.',
+    ],
+
+    'lifecycle_funds' => [
+        'LC25_Conservative' => 'LC25 - Conservative',
+        'LC50_Moderate' => 'LC50 - Moderate',
+        'LC75_Aggressive' => 'LC75 - Aggressive',
+    ],
+
+    'ifsc' => [
+        // Fall back to the public Razorpay IFSC API (open data; only the IFSC code is sent)
+        // when a code is not in the imported directory. Results are cached in the directory.
+        'remote_lookup' => filter_var(env('PENSIONSETU_IFSC_REMOTE_LOOKUP', true), FILTER_VALIDATE_BOOLEAN),
+        'remote_url' => env('PENSIONSETU_IFSC_REMOTE_URL', 'https://ifsc.razorpay.com'),
+    ],
+
+    // Tatkal / existing-PRAN profile completion window (days from PRAN generation).
+    'profile_completion_days' => 365,
+
+    // Minimum initial Tier I contribution (INR).
+    'min_contribution' => (int) env('PENSIONSETU_MIN_CONTRIBUTION', 500),
+
+    'sms' => [
+        'driver' => env('PENSIONSETU_SMS_DRIVER', 'log'),
+        'log_channel' => env('PENSIONSETU_SMS_LOG_CHANNEL', 'stack'),
+    ],
+
+    'notifications' => [
+        'email_enabled' => filter_var(env('PENSIONSETU_EMAIL_NOTIFICATIONS', true), FILTER_VALIDATE_BOOLEAN),
+    ],
+
     'ollama' => [
         'enabled' => filter_var(env('OLLAMA_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),

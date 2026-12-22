@@ -13,8 +13,10 @@ use App\Models\Role;
 use App\Models\SystemSetting;
 use App\Models\User;
 use App\Models\ValidationResult;
+use App\Services\Banking\IfscImporter;
 use App\Services\Evaluation\EvaluationEngine;
 use App\Services\Security\AuditLogger;
+use App\Support\ApplicationStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +28,7 @@ class AdminController extends Controller
     public function analytics(): JsonResponse
     {
         $total = Application::count();
-        $completed = Application::where('status', 'demo_registration_completed')->count();
+        $completed = Application::where('status', ApplicationStatus::COMPLETED)->count();
         $pending = Application::whereIn('status', ['submitted', 'under_officer_review', 'payment_pending'])->count();
         $corrections = Application::whereIn('status', ['correction_required', 'returned_for_clarification'])->count();
 
@@ -39,7 +41,7 @@ class AdminController extends Controller
             ->groupBy('language')
             ->get();
 
-        $abandonmentByStep = Application::whereNotIn('status', ['submitted', 'demo_registration_completed'])
+        $abandonmentByStep = Application::whereNotIn('status', [ApplicationStatus::SUBMITTED, ApplicationStatus::COMPLETED, ApplicationStatus::WITHDRAWN])
             ->select('current_step as step', DB::raw('COUNT(*) as count'))
             ->groupBy('current_step')
             ->orderBy('current_step')
@@ -56,6 +58,38 @@ class AdminController extends Controller
         $completedApps = Application::whereNotNull('completed_at')->get(['created_at', 'completed_at']);
         $avgHours = $completedApps->count() > 0
             ? round($completedApps->avg(fn ($a) => max(1, $a->created_at->diffInHours($a->completed_at))), 1)
+            : 0;
+
+        // Anonymised aggregates only: counts, never names or identifiers.
+        $byJourney = Application::select('journey_type', DB::raw('COUNT(*) as count'))
+            ->groupBy('journey_type')
+            ->get();
+
+        $idleDrafts = Application::whereIn('status', ApplicationStatus::AUTO_MANAGED)
+            ->where('last_saved_at', '<', now()->subDays(7))
+            ->select('current_step as step', DB::raw('COUNT(*) as count'))
+            ->groupBy('current_step')
+            ->orderBy('current_step')
+            ->get();
+
+        $pendingVerifications = [
+            'identity_documents_pending' => \App\Models\IdentityVerification::where('status', 'documents_pending')->count(),
+            'documents_need_rescan' => Document::where('status', 'needs_rescan')->count(),
+            'human_review_flags' => ValidationResult::where('severity', 'human_review_required')->where('status', 'open')->count(),
+            'awaiting_officer' => Application::whereIn('status', [ApplicationStatus::SUBMITTED, ApplicationStatus::UNDER_OFFICER_REVIEW])->count(),
+            'bank_unverified' => \App\Models\BankDetail::where('verification_status', '!=', 'verified')->count(),
+        ];
+
+        $profilePending = Application::where('status', ApplicationStatus::PRAN_PROFILE_PENDING)->whereNotNull('pran_generated_at')->get(['pran_generated_at']);
+        $profileTracking = [
+            'pending' => $profilePending->count(),
+            'due_within_90_days' => $profilePending->filter(fn ($a) => $a->pran_generated_at->copy()->addDays(365)->between(now(), now()->addDays(90)))->count(),
+            'overdue' => $profilePending->filter(fn ($a) => $a->pran_generated_at->copy()->addDays(365)->isPast())->count(),
+        ];
+
+        $submittedApps = Application::whereNotNull('submitted_at')->get(['created_at', 'submitted_at']);
+        $avgHoursToSubmit = $submittedApps->count() > 0
+            ? round($submittedApps->avg(fn ($a) => max(0, $a->created_at->diffInMinutes($a->submitted_at)) / 60), 1)
             : 0;
 
         $officerWorkload = User::whereHas('role', fn ($q) => $q->where('slug', 'officer'))
@@ -81,7 +115,8 @@ class AdminController extends Controller
             ->map(fn ($a) => [
                 'uuid' => $a->uuid,
                 'reference_number' => $a->reference_number,
-                'applicant_name' => $a->profile?->full_name ?? 'Unnamed',
+                // Analytics are anonymised: initials only.
+                'applicant_name' => \App\Services\Security\PiiMasker::initials($a->profile?->full_name),
                 'status' => $a->status,
                 'language' => $a->language,
                 'readiness_score' => $a->readiness_score,
@@ -90,7 +125,6 @@ class AdminController extends Controller
             ]);
 
         return response()->json([
-            'synthetic_notice' => 'Statistics computed live from synthetic demonstration database records.',
             'kpis' => [
                 'total_applications' => $total,
                 'completed_applications' => $completed,
@@ -99,7 +133,12 @@ class AdminController extends Controller
                 'completion_rate' => $total > 0 ? round(($completed / $total) * 100, 1) : 0,
                 'correction_rate' => $total > 0 ? round(($corrections / $total) * 100, 1) : 0,
                 'avg_processing_hours' => $avgHours,
+                'avg_hours_to_submit' => $avgHoursToSubmit,
             ],
+            'by_journey' => $byJourney,
+            'idle_drafts_by_step' => $idleDrafts,
+            'pending_verifications' => $pendingVerifications,
+            'profile_tracking' => $profileTracking,
             'by_status' => $byStatus,
             'by_language' => $byLanguage,
             'abandonment_by_step' => $abandonmentByStep,
@@ -110,17 +149,37 @@ class AdminController extends Controller
         ]);
     }
 
-    public function users(): JsonResponse
+    public function users(Request $request): JsonResponse
     {
-        $users = User::with('role')
-            ->orderByDesc('is_demo')
-            ->orderBy('id')
-            ->limit(60)
-            ->get()
-            ->map(fn ($u) => $u->toSafeArray());
+        $data = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'role' => ['nullable', 'in:citizen,officer,admin'],
+            'status' => ['nullable', 'in:active,inactive'],
+            'per_page' => ['nullable', 'integer', 'min:5', 'max:100'],
+        ]);
+
+        $query = User::with('role')->orderBy('id');
+        if (!empty($data['search'])) {
+            $term = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $data['search']) . '%';
+            $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term));
+        }
+        if (!empty($data['role'])) {
+            $query->whereHas('role', fn ($q) => $q->where('slug', $data['role']));
+        }
+        if (!empty($data['status'])) {
+            $query->where('is_active', $data['status'] === 'active');
+        }
+
+        $page = $query->paginate($data['per_page'] ?? 25);
 
         return response()->json([
-            'users' => $users,
+            'users' => collect($page->items())->map(fn ($u) => $u->toSafeArray())->values(),
+            'meta' => [
+                'current_page' => $page->currentPage(),
+                'last_page' => $page->lastPage(),
+                'per_page' => $page->perPage(),
+                'total' => $page->total(),
+            ],
             'roles' => Role::all(['id', 'slug', 'name']),
         ]);
     }
@@ -128,13 +187,66 @@ class AdminController extends Controller
     public function updateUserRole(Request $request, int $id): JsonResponse
     {
         $data = $request->validate(['role' => ['required', 'in:citizen,officer,admin']]);
-        $target = User::findOrFail($id);
+        $target = User::with('role')->findOrFail($id);
+
+        if ($target->id === $request->user()->id && $data['role'] !== 'admin') {
+            return response()->json(['message' => 'You cannot remove your own administrator role.'], 422);
+        }
+        if ($target->hasRole('admin') && $data['role'] !== 'admin' && $this->activeAdminCount() <= 1) {
+            return response()->json(['message' => 'At least one active administrator must remain.'], 422);
+        }
+
+        $previous = $target->roleSlug();
         $role = Role::where('slug', $data['role'])->firstOrFail();
         $target->update(['role_id' => $role->id]);
 
-        AuditLogger::log('user_role_updated', $request->user(), 'user', $target->id, ['new_role' => $data['role']], $request);
+        // Privilege change: force re-authentication with the new role.
+        if ($previous !== $data['role']) {
+            $target->tokens()->delete();
+            if ($previous === 'officer') {
+                OfficerAssignment::where('officer_user_id', $target->id)->where('status', 'active')
+                    ->update(['status' => 'reassigned', 'completed_at' => now()]);
+            }
+        }
+
+        AuditLogger::log('user_role_updated', $request->user(), 'user', $target->id, ['from_role' => $previous, 'new_role' => $data['role']], $request);
 
         return response()->json(['user' => $target->fresh()->load('role')->toSafeArray()]);
+    }
+
+    public function updateUserStatus(Request $request, int $id): JsonResponse
+    {
+        $data = $request->validate([
+            'is_active' => ['required', 'boolean'],
+            'reason' => ['nullable', 'string', 'max:300'],
+        ]);
+        $target = User::with('role')->findOrFail($id);
+
+        if ($target->id === $request->user()->id) {
+            return response()->json(['message' => 'You cannot deactivate your own account.'], 422);
+        }
+        if (!$data['is_active'] && $target->hasRole('admin') && $this->activeAdminCount() <= 1) {
+            return response()->json(['message' => 'At least one active administrator must remain.'], 422);
+        }
+
+        $target->update(['is_active' => (bool) $data['is_active']]);
+        if (!$data['is_active']) {
+            $target->tokens()->delete();
+            // Release the officer's open cases so they are not stranded.
+            OfficerAssignment::where('officer_user_id', $target->id)->where('status', 'active')
+                ->update(['status' => 'reassigned', 'completed_at' => now()]);
+        }
+
+        AuditLogger::log($data['is_active'] ? 'user_activated' : 'user_deactivated', $request->user(), 'user', $target->id, [
+            'reason' => $data['reason'] ?? null,
+        ], $request);
+
+        return response()->json(['user' => $target->fresh()->load('role')->toSafeArray()]);
+    }
+
+    private function activeAdminCount(): int
+    {
+        return User::where('is_active', true)->whereHas('role', fn ($q) => $q->where('slug', 'admin'))->count();
     }
 
     public function assignOfficer(Request $request, string $uuid): JsonResponse
@@ -146,8 +258,11 @@ class AdminController extends Controller
         ]);
 
         $officer = User::with('role')->findOrFail($data['officer_user_id']);
-        if (!$officer->hasRole('officer', 'admin')) {
-            return response()->json(['message' => 'Selected user is not a verification officer.'], 422);
+        if (!$officer->hasRole('officer', 'admin') || !$officer->is_active) {
+            return response()->json(['message' => 'Selected user is not an active verification officer.'], 422);
+        }
+        if (ApplicationStatus::isTerminal($app->status)) {
+            return response()->json(['message' => 'Completed or withdrawn applications cannot be reassigned.'], 409);
         }
 
         OfficerAssignment::where('application_id', $app->id)
@@ -180,10 +295,40 @@ class AdminController extends Controller
         return response()->json(['consents' => $items]);
     }
 
-    public function auditLogs(): JsonResponse
+    public function auditLogs(Request $request): JsonResponse
     {
-        $logs = AuditLog::latest('created_at')->limit(100)->get();
-        return response()->json(['logs' => $logs]);
+        $data = $request->validate([
+            'action' => ['nullable', 'string', 'max:80'],
+            'entity_type' => ['nullable', 'string', 'max:40'],
+            'entity_id' => ['nullable', 'string', 'max:64'],
+            'user_id' => ['nullable', 'integer'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date'],
+            'per_page' => ['nullable', 'integer', 'min:10', 'max:200'],
+        ]);
+
+        $query = AuditLog::latest('created_at')->latest('id');
+        foreach (['entity_type', 'entity_id', 'user_id'] as $f) {
+            if (!empty($data[$f])) {
+                $query->where($f, $data[$f]);
+            }
+        }
+        if (!empty($data['action'])) {
+            $query->where('action', 'like', str_replace(['%', '_'], ['\\%', '\\_'], $data['action']) . '%');
+        }
+        if (!empty($data['from'])) {
+            $query->where('created_at', '>=', $data['from']);
+        }
+        if (!empty($data['to'])) {
+            $query->where('created_at', '<=', $data['to']);
+        }
+
+        $page = $query->paginate($data['per_page'] ?? 100);
+
+        return response()->json([
+            'logs' => $page->items(),
+            'meta' => ['current_page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'total' => $page->total()],
+        ]);
     }
 
     public function settings(): JsonResponse
@@ -201,30 +346,44 @@ class AdminController extends Controller
         return response()->json(['setting' => $setting]);
     }
 
-    public function exportCsv(): StreamedResponse
+    public function exportCsv(Request $request): StreamedResponse
     {
-        $apps = Application::with('profile')->orderBy('id')->get();
-        return response()->streamDownload(function () use ($apps) {
+        AuditLogger::log('applications_exported_csv', $request->user(), 'export', 'applications', [], $request);
+
+        return response()->streamDownload(function () {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Reference', 'Applicant', 'Status', 'KYC Route', 'Language', 'Readiness Score', 'Demo PRAN', 'Updated At']);
-            foreach ($apps as $a) {
-                fputcsv($out, [
+            fputcsv($out, ['Reference', 'Applicant', 'Status', 'KYC Route', 'Language', 'Readiness Score', 'PRAN', 'Updated At']);
+            // Stream in chunks so large datasets do not exhaust memory.
+            Application::with('profile')->orderBy('id')->chunk(500, function ($apps) use ($out) {
+                foreach ($apps as $a) {
+                    fputcsv($out, array_map([self::class, 'csvSafe'], [
                     $a->reference_number,
                     $a->profile?->full_name ?? '',
                     $a->status,
                     $a->kyc_route ?? '',
                     $a->language,
                     $a->readiness_score,
-                    $a->demo_pran ?? '',
+                    $a->pran ?? '',
                     $a->updated_at?->toIso8601String() ?? '',
-                ]);
-            }
+                    ]));
+                }
+            });
             fclose($out);
-        }, 'pensionsetu-synthetic-applications.csv', ['Content-Type' => 'text/csv']);
+        }, 'pensionsetu-applications-' . now()->format('Ymd-His') . '.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
     }
 
-    public function exportPdfReport()
+    /**
+     * Neutralise spreadsheet formula injection (=, +, -, @, tab, CR) in user-controlled cells.
+     */
+    public static function csvSafe(mixed $value): string
     {
+        $v = (string) ($value ?? '');
+        return $v !== '' && in_array($v[0], ['=', '+', '-', '@', "\t", "\r"], true) ? "'" . $v : $v;
+    }
+
+    public function exportPdfReport(Request $request)
+    {
+        AuditLogger::log('admin_report_exported_pdf', $request->user(), 'export', 'admin_report', [], $request);
         $analytics = $this->analytics()->getData(true);
         $latestEval = EvaluationRun::latest('ran_at')->first();
         $pdf = Pdf::loadView('pdf.admin-report', [
@@ -245,6 +404,21 @@ class AdminController extends Controller
         ], $request);
 
         return response()->json($engine->formatRun($run));
+    }
+
+    public function importIfsc(Request $request, IfscImporter $importer): JsonResponse
+    {
+        $request->validate(['file' => ['required', 'file', 'mimes:csv,txt', 'max:51200']]);
+
+        try {
+            $result = $importer->import($request->file('file')->getRealPath());
+        } catch (\RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        AuditLogger::log('ifsc_directory_imported', $request->user(), 'ifsc_directory', null, $result, $request);
+
+        return response()->json(['message' => "Imported {$result['imported']} IFSC entries ({$result['skipped']} invalid rows skipped).", 'result' => $result]);
     }
 
     public function evaluationRuns(): JsonResponse

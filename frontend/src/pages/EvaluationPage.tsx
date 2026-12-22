@@ -26,7 +26,7 @@ export function EvaluationPage() {
 
   const { data, isLoading } = useQuery<EvaluationRunResponse>({
     queryKey: ['evaluation-latest'],
-    queryFn: () => api.get('/public/evaluation/latest'),
+    queryFn: () => api.get('/admin/evaluation/latest'),
   });
 
   const rerun = useMutation({

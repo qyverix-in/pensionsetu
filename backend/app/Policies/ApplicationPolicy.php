@@ -4,6 +4,8 @@ namespace App\Policies;
 
 use App\Models\Application;
 use App\Models\User;
+use App\Support\ApplicationStatus;
+use Illuminate\Auth\Access\Response;
 
 class ApplicationPolicy
 {
@@ -19,15 +21,46 @@ class ApplicationPolicy
                 ->whereIn('status', ['active', 'completed'])
                 ->exists();
         }
-        return (int) $application->user_id === (int) $user->id;
+        return $this->owns($user, $application);
     }
 
-    public function update(User $user, Application $application): bool
+    /**
+     * Changing applicant data. Only the owner may edit, and only while the
+     * application is in an editable status — submitted / under-review /
+     * completed applications are locked to preserve the audit trail.
+     */
+    public function update(User $user, Application $application): Response
     {
-        if ($user->hasRole('admin')) {
-            return true;
+        if (!$this->owns($user, $application) && !$user->hasRole('admin')) {
+            return Response::deny('You do not have permission to modify this application.');
         }
-        return (int) $application->user_id === (int) $user->id;
+        if (!ApplicationStatus::isCitizenEditable($application->status)) {
+            return Response::deny("Application is locked while in status '{$application->status}'.");
+        }
+        return Response::allow();
+    }
+
+    /**
+     * Submitting / paying. Ownership only; status checks happen in the
+     * SubmissionGate so idempotent replays of a completed submission still work.
+     */
+    public function submit(User $user, Application $application): bool
+    {
+        return $this->owns($user, $application);
+    }
+
+    /**
+     * Applicant-initiated withdrawal of an application that has not completed.
+     */
+    public function withdraw(User $user, Application $application): Response
+    {
+        if (!$this->owns($user, $application)) {
+            return Response::deny('You do not have permission to withdraw this application.');
+        }
+        if (ApplicationStatus::isTerminal($application->status)) {
+            return Response::deny('Completed or withdrawn applications cannot be withdrawn.');
+        }
+        return Response::allow();
     }
 
     public function review(User $user, Application $application): bool
@@ -42,5 +75,10 @@ class ApplicationPolicy
                 ->exists();
         }
         return false;
+    }
+
+    private function owns(User $user, Application $application): bool
+    {
+        return (int) $application->user_id === (int) $user->id;
     }
 }

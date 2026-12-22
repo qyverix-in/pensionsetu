@@ -1,38 +1,44 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { parseSpecimenText, normalizeDobToIso } from '@/services/ocrService';
+import { parseDocumentText, normalizeDobToIso } from '@/services/ocrService';
 import { askSetuAssistant } from '@/services/assistantKb';
 import { calculateAge } from '@/lib/utils';
 import { BrandMark } from '@/components/BrandMark';
 
 describe('OCR parser & normalization', () => {
-  it('normalizes DD/MM/YYYY specimen DOB to ISO format', () => {
+  it('normalizes DD/MM/YYYY DOB to ISO format', () => {
     expect(normalizeDobToIso('15/08/1985')).toBe('1985-08-15');
     expect(normalizeDobToIso('22-04-1990')).toBe('1990-04-22');
   });
 
-  it('extracts Lakshmi specimen fields accurately from OCR text', () => {
-    const sample = `
-      PENSIONSETU DEMO SPECIMEN
+  it('extracts identity fields from OCR text', () => {
+    const text = `
+      INCOME TAX DEPARTMENT
       NAME
-      Lakshmi Narayanan
+      Asha Verma
       DATE OF BIRTH
-      15/08/1985
+      12/04/1988
       GENDER
       Female
-      DEMO ID NUMBER
-      DEMO-ID-0001
+      PERMANENT ACCOUNT NUMBER
+      ABCPV1234K
       ADDRESS
-      Flat 304, Lotus Residency, Jubilee Hills
-      Hyderabad, Telangana
-      PIN: 500033
+      12 MG Road, Hyderabad
+      Telangana
+      PIN: 500001
     `;
-    const parsed = parseSpecimenText(sample, 92);
-    expect(parsed.extractedFields.full_name).toBe('Lakshmi Narayanan');
-    expect(parsed.extractedFields.dob).toBe('1985-08-15');
+    const parsed = parseDocumentText(text, 92);
+    expect(parsed.extractedFields.full_name).toBe('Asha Verma');
+    expect(parsed.extractedFields.dob).toBe('1988-04-12');
     expect(parsed.extractedFields.gender).toBe('Female');
-    expect(parsed.extractedFields.demo_id).toBe('DEMO-ID-0001');
-    expect(parsed.extractedFields.pin_code).toBe('500033');
+    expect(parsed.extractedFields.id_number).toBe('ABCPV1234K');
+    expect(parsed.extractedFields.pin_code).toBe('500001');
+  });
+
+  it('never keeps a full Aadhaar number, only the last four digits', () => {
+    const parsed = parseDocumentText('NAME\nAsha Verma\n2345 6789 0123', 90);
+    expect(parsed.extractedFields.id_number).toBe('XXXX XXXX 0123');
+    expect(JSON.stringify(parsed)).not.toContain('2345');
   });
 });
 
@@ -57,6 +63,7 @@ describe('Utilities & brand mark', () => {
 
   it('renders original PensionSetu BrandMark wordmark', () => {
     render(<BrandMark />);
-    expect(screen.getByText(/Demo Prototype/i)).toBeInTheDocument();
+    expect(screen.getByText(/Digital NPS Onboarding/i)).toBeInTheDocument();
+    expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
   });
 });

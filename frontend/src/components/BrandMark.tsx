@@ -60,7 +60,7 @@ export function BrandMark({ className, showWordmark = true, inverted = false }: 
               inverted ? 'text-mint/85' : 'text-teal-primary/80 dark:text-mint/70',
             )}
           >
-            Demo Prototype
+            Digital NPS Onboarding
           </span>
         </span>
       )}

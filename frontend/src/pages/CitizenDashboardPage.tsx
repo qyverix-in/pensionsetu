@@ -15,6 +15,7 @@ import {
   Plus,
   Sparkles,
 } from 'lucide-react';
+import { continuePath } from '@/lib/journey';
 import { AppShell } from '@/components/AppShell';
 import {
   Button,
@@ -86,9 +87,6 @@ export function CitizenDashboardPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-teal-primary dark:text-mint">
-              {t('app.syntheticDataLabel')}
-            </p>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight mt-0.5">
               {t('dashboard.welcome')}, {user?.name?.split(' ')[0]}
             </h1>
@@ -96,21 +94,19 @@ export function CitizenDashboardPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             {app && (
-              <Button asChild variant="primary">
-                <Link to={`/onboarding/${app.uuid}`}>
+              <Button asChild variant="primary" size="lg">
+                <Link to={continuePath(app)}>
                   {t('dashboard.resume')}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </Button>
             )}
-            <Button
-              variant={app ? 'outline' : 'primary'}
-              onClick={() => createApp.mutate()}
-              disabled={createApp.isPending}
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              {t('dashboard.startNew')}
-            </Button>
+            {!app && (
+              <Button variant="primary" size="lg" onClick={() => navigate('/start')}>
+                <Plus className="h-4 w-4" aria-hidden="true" />
+                {t('dashboard.startNew')}
+              </Button>
+            )}
           </div>
         </div>
 
@@ -128,17 +124,27 @@ export function CitizenDashboardPage() {
             <h2 className="text-xl font-extrabold text-teal-deep dark:text-white">{t('dashboard.emptyTitle')}</h2>
             <p className="text-sm text-muted-foreground max-w-md mx-auto">{t('dashboard.emptyDesc')}</p>
             <div className="flex justify-center gap-3 pt-2">
-              <Button onClick={() => createApp.mutate()} disabled={createApp.isPending}>
+              <Button size="lg" onClick={() => navigate('/start')}>
                 <Sparkles className="h-4 w-4" />
                 {t('nav.startApp')}
-              </Button>
-              <Button asChild variant="outline">
-                <Link to="/demo">{t('nav.exploreDemo')}</Link>
               </Button>
             </div>
           </Card>
         ) : (
           <>
+            {/* What should I do now? */}
+            {app.status === 'pran_generated_profile_pending' && (
+              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-5 flex flex-wrap items-center justify-between gap-3 dark:border-amber-700 dark:bg-amber-950/40">
+                <div>
+                  <p className="text-lg font-extrabold text-amber-950 dark:text-amber-100">{t('profileCheck.dashTitle')}</p>
+                  <p className="text-sm text-amber-900 dark:text-amber-200">{t('profileCheck.dashBody')}</p>
+                </div>
+                <Button asChild variant="primary" size="lg">
+                  <Link to={`/profile-completeness/${app.uuid}`}>{t('profileCheck.open')}</Link>
+                </Button>
+              </div>
+            )}
+
             {/* KPI Summary Row */}
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <Card className="p-5 space-y-2.5">
@@ -159,9 +165,9 @@ export function CitizenDashboardPage() {
                 <p className="text-xs text-muted-foreground pt-1">
                   {t('dashboard.refNumber')}: <strong className="text-ink dark:text-white">{app.reference_number}</strong>
                 </p>
-                {app.demo_pran && (
+                {app.pran && (
                   <p className="text-xs text-emerald-700 dark:text-emerald-300 font-bold">
-                    {t('dashboard.demoPran')}: {app.demo_pran}
+                    {t('dashboard.pran')}: XXXX XXXX {app.pran.slice(-4)}
                   </p>
                 )}
               </Card>
@@ -241,7 +247,6 @@ export function CitizenDashboardPage() {
                             <span className={cn('rounded-full border px-2 py-0.5 text-[10px] font-bold', statusColorClass(item.status))}>
                               {t(`status.${item.status}`, item.status)}
                             </span>
-                            {item.demo_scenario && <Badge variant="orange">{item.demo_scenario}</Badge>}
                           </div>
                           <p className="text-xs text-muted-foreground mt-1">
                             {item.profile?.full_name || 'Unnamed draft'} · Readiness {item.readiness_score}% · {formatDateTime(item.updated_at, i18n.language)}

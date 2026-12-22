@@ -47,6 +47,9 @@ return [
             'password' => env('MAIL_PASSWORD'),
             'timeout' => null,
             'local_domain' => env('MAIL_EHLO_DOMAIN', parse_url((string) env('APP_URL', 'http://localhost'), PHP_URL_HOST)),
+            // Set MAIL_AUTO_TLS=false for an internal relay reached by IP (e.g. 172.17.0.1:2525)
+            // whose certificate names a public host; STARTTLS would fail peer verification.
+            'auto_tls' => env('MAIL_AUTO_TLS'),
         ],
 
         'ses' => [

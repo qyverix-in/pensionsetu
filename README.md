@@ -4,18 +4,18 @@
 
 *Developed by Qyverix Software Solutions · Proposed domain: `pensionsetu.qyverix.in`*
 
-> **Independent Demonstration Prototype:** PensionSetu is an independent hackathon prototype inspired by **PFRDA Innovate4NPS Hackathon 2026 — Problem Statement 1 (Seamless Digital Pension Onboarding and KYC)**. It is **not** affiliated with, endorsed by, approved by, or certified by PFRDA or any government authority. All identities, documents, providers, and PRANs are fictional demonstration fixtures.
+> PensionSetu is operated by Qyverix Software Solutions and is **not** affiliated with, endorsed by, approved by, or certified by PFRDA or any government authority. Before onboarding real applicants, complete the [go-live checklist](docs/DEPLOYMENT.md#3-go-live-checklist): the bundled identity, bank, payment and CRA integrations are simulators that refuse to run in production until licensed adapters are bound.
 
 ---
 
 ## Key Highlights
 
-- **10-Step Guided Digital Pension Onboarding:** Language/accessibility, simulated consent-first KYC (Aadhaar OTP, DigiLocker, CKYC, Bank KYC, Manual), personal profile, address, dynamic document verification, bank IFSC & holder match, nominee with automatic minor-guardian detection, illustrative pension preferences, masked review + simulated e-sign, and idempotent payment + `DEMO-PRAN` + PDF acknowledgement.
+- **10-Step Guided Digital Pension Onboarding:** Language/accessibility, consent-first KYC (Aadhaar, DigiLocker, CKYC, Bank KYC, or document upload with officer review), personal profile, address, dynamic document verification, bank IFSC & holder match, nominee with automatic minor-guardian detection, Pension Fund Manager & investment choice, masked review + declaration, and idempotent payment → CRA PRAN issuance + PDF acknowledgement.
 - **On-Device Document Intelligence (Zero External AI):** Browser Web Worker image quality analysis (Laplacian blur sharpness, brightness, central glare hotspots, resolution, framing/completeness) paired with **locally hosted Tesseract.js** OCR assets (no CDN, no paid APIs, no external uploads).
-- **Cross-Document Validation Engine ("Fix Before Submitting"):** Server-side structured rules with EN/TE/HI explanations, conservative fuzzy name matching, DOB year conflict detection (Lakshmi demo: `1986-08-15` vs `1985-08-15`), minor nominee guardian enforcement, OCR confidence warnings, allocation sum = 100%, and transparent `0–100` completeness Readiness Score.
+- **Cross-Document Validation Engine ("Fix Before Submitting"):** Server-side structured rules with EN/TE/HI explanations, conservative fuzzy name matching, DOB conflict detection between the form and the KYC record or ID document, minor nominee guardian enforcement, OCR confidence warnings, allocation sum = 100%, and transparent `0–100` completeness Readiness Score.
 - **Full Trilingual Experience (English · తెలుగు · हिन्दी):** Complete translations across landing, dashboards, wizard, validation messages, notifications, and contextual read-aloud guidance via browser speech synthesis with speed control and text fallback.
-- **Three Role-Based Portals:** Citizen Dashboard, Verification Officer Portal (strictly assigned cases only, side-by-side comparison, private document streaming), and Administrator Portal (live DB analytics on 100+ synthetic records, officer assignment, consent & redacted audit logs, CSV/PDF exports).
-- **Reproducible 24-Case Synthetic Rule-Engine Evaluation:** Live calculation comparing a 5-field Baseline (`4/16` detected, `8/8` valid passed) against PensionSetu rules (`14/16` detected, `8/8` valid passed, `0` false positives, with `2` documented matching-wrong-OCR limitation cases).
+- **Three Role-Based Portals:** Citizen Dashboard, Verification Officer Portal (strictly assigned cases only, side-by-side comparison, private document streaming), and Administrator Portal (live analytics, user & officer management, IFSC import, consent & redacted audit logs, CSV/PDF exports).
+- **Rule-Engine Regression Benchmark (admin-only):** A fixed 24-case synthetic test set comparing a 5-field Baseline (`4/16` detected, `8/8` valid passed) against PensionSetu rules (`14/16` detected, `8/8` valid passed, `0` false positives, with `2` documented matching-wrong-OCR limitation cases).
 - **Offline-Friendly PWA & Privacy-First Security:** Zero sensitive KYC stored in `localStorage`, `IndexedDB`, or Service Worker caches; in-memory pending edits sync idempotently on reconnect.
 
 ---
@@ -24,7 +24,7 @@
 
 ```bash
 cp .env.example .env
-# Edit .env values (set DEMO_MODE_ENABLED=true only for local demo)
+# Edit .env values; set PENSIONSETU_ADMIN_EMAIL / PENSIONSETU_ADMIN_PASSWORD for the first admin
 docker compose up --build
 ```
 
@@ -54,17 +54,19 @@ Frontend: `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:8000`).
 
 ---
 
-## Demo Access
+## Accounts & Reference Data
 
-When `DEMO_MODE_ENABLED=true` in an isolated demo environment, dedicated one-click sandbox buttons on `/login` and `/demo` authenticate isolated demo accounts (`citizen`, `officer`, `admin`). No production credentials or bypasses exist. In production `.env.example`, `DEMO_MODE_ENABLED=false` by default and `/api/demo/*` returns `403`.
+- **Citizens** register at `/register` or sign in with a mobile OTP.
+- **First administrator:** `php artisan pensionsetu:create-admin admin@example.org` (prompts for a strong password), or set `PENSIONSETU_ADMIN_EMAIL` / `PENSIONSETU_ADMIN_PASSWORD` for Docker. Admins promote officers from the Admin portal.
+- **IFSC directory:** `php artisan pensionsetu:import-ifsc /path/to/ifsc.csv` (columns `IFSC, BANK, BRANCH, CITY, STATE`), or upload it in the Admin portal.
+- **Upgrading an old sandbox database:** `php artisan pensionsetu:purge-demo-data --force` removes leftover sandbox users, applications and fictional banks.
 
 ## Repository Layout
 
 - `/frontend` — React 19, TypeScript (strict), Vite, Tailwind CSS, i18next, Recharts, PWA, local Tesseract.js OCR & Web Worker
 - `/backend` — Laravel 12 REST API, Sanctum, DomPDF, Eloquent ORM, Policies, Mock Providers, Validation & Evaluation Engines
-- `/demo-assets` — Python generator + watermarked fictional specimen PNGs (copied into `frontend/public/demo-assets`)
 - `/infrastructure` — Dockerfiles, Caddy configs (`Caddyfile.local`, `Caddyfile.prod`), setup scripts, MariaDB init SQL
-- `/docs` — Architecture, ER Diagram, Workflow, API Reference, Security/Privacy, Deployment, Troubleshooting, Evaluation Methodology, 3-Minute Demo Script
+- `/docs` — Architecture, ER Diagram, Workflow, API Reference, Security/Privacy, Deployment, Troubleshooting, Evaluation Methodology
 - `/tests/e2e` — Playwright end-to-end verification tests
 
 ## Documentation Index
@@ -76,5 +78,4 @@ When `DEMO_MODE_ENABLED=true` in an isolated demo environment, dedicated one-cli
 - [Security & Privacy](docs/SECURITY_PRIVACY.md)
 - [Deployment Guide (Ubuntu / Qyverix Cloud)](docs/DEPLOYMENT.md)
 - [Evaluation Methodology & Results](docs/EVALUATION_METHODOLOGY.md)
-- [3-Minute Hackathon Demo Guide](docs/THREE_MINUTE_DEMO.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

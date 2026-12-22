@@ -17,7 +17,7 @@ test('landing page loads, switches to Telugu, and renders across 5 viewports', a
 
   await page.goto('/');
   await expect(page.getByText(/Digital pension onboarding/i)).toBeVisible();
-  await expect(page.getByText(/Independent Demonstration Prototype/i).first()).toBeVisible();
+  await expect(page.getByText(/demo/i)).toHaveCount(0);
 
   // Switch to Telugu
   await page.getByRole('button', { name: 'తెలుగు' }).click();
@@ -36,30 +36,32 @@ test('landing page loads, switches to Telugu, and renders across 5 viewports', a
   expect(errors.filter((e) => !e.includes('favicon'))).toEqual([]);
 });
 
-test('citizen demo Lakshmi DOB mismatch -> fix -> submit -> officer -> admin -> evaluation', async ({ page }) => {
-  await page.goto('/login');
-  await page.getByRole('button', { name: /Enter as Citizen/i }).click();
+test('new citizen registers, starts an application and sees submission blockers', async ({ page }) => {
+  const suffix = Date.now().toString().slice(-8);
+  const email = `e2e-${suffix}@example.org`;
+  const mobile = `9${suffix}${Math.floor(Math.random() * 10)}`;
+
+  await page.goto('/register');
+  await page.getByLabel(/Full name/i).fill('Asha Verma');
+  await page.getByLabel(/Email/i).fill(email);
+  await page.getByLabel(/Mobile number/i).fill(mobile);
+  await page.getByLabel(/^Password/i).fill('StrongPass#2026');
+  await page.getByLabel(/Confirm password/i).fill('StrongPass#2026');
+  await page.getByRole('button', { name: /Create Account/i }).click();
   await expect(page).toHaveURL(/\/dashboard/);
-  await expect(page.getByText(/PS-DEMO-LAKSHMI/i)).toBeVisible();
 
-  // Open Fix Before Submitting
-  await page.getByRole('link', { name: /Fix Before Submitting/i }).first().click();
-  await expect(page.getByText(/birth year on your form differs/i)).toBeVisible();
+  await page.goto('/onboarding?step=10');
+  await expect(page.getByText(/Initial contribution/i)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Pay ₹/ })).toBeDisabled();
 
-  // Evaluation page renders live benchmark
+  // Internal benchmark is admin-only.
   await page.goto('/evaluation');
-  await expect(page.getByText(/14/)).toBeVisible();
-  await expect(page.getByText(/EV-01/)).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard/);
+});
 
-  // Switch to Officer portal via Demo Centre
-  await page.goto('/demo');
-  await page.getByRole('button', { name: /Officer Demo Portal/i }).click();
-  await expect(page).toHaveURL(/\/officer/);
-  await expect(page.getByText(/Verification Officer Portal/i)).toBeVisible();
-
-  // Switch to Admin portal via Demo Centre
-  await page.goto('/demo');
-  await page.getByRole('button', { name: /Admin Demo Portal/i }).click();
-  await expect(page).toHaveURL(/\/admin/);
-  await expect(page.getByText(/104/)).toBeVisible();
+test('sandbox entry points are gone', async ({ page, request }) => {
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: /Enter as/i })).toHaveCount(0);
+  const res = await request.post('/api/demo/session', { data: { role: 'citizen' } });
+  expect(res.status()).toBe(404);
 });

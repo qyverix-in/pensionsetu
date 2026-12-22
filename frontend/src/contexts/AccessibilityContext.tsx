@@ -8,6 +8,7 @@ const DEFAULT_SETTINGS: AccessibilitySettings = {
   assistedMode: false,
   speechRate: 0.95,
   darkMode: false,
+  voiceGuidance: false,
 };
 
 interface A11yContextValue {

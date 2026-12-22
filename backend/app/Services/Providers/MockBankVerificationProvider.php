@@ -8,30 +8,19 @@ use App\Services\Security\PiiMasker;
 
 class MockBankVerificationProvider implements BankVerificationProviderInterface
 {
-    public function verifyAccount(string $accountNumber, string $ifsc, string $holderName, string $applicantName, string $scenario = 'success'): array
+    public function verifyAccount(string $accountNumber, string $ifsc, string $holderName, string $applicantName): array
     {
-        if (!app()->runningUnitTests()) {
-            usleep(180000);
-        }
-
+        // Local-development bank check: validates IFSC against the imported directory and
+        // compares names; it does not perform a real penny-drop.
         $upperIfsc = strtoupper(trim($ifsc));
-        $directory = BankIfscDirectory::where('ifsc_code', $upperIfsc)->first();
+        $directory = app(\App\Services\Banking\IfscResolver::class)->find($upperIfsc);
 
         if (!$directory) {
             return [
                 'success' => false,
                 'status' => 'invalid_ifsc',
                 'error_code' => 'IFSC_NOT_FOUND',
-                'message' => 'IFSC not found in demo bank directory. Try DEMO0001024, DEMO0002048, or DEMO0003096.',
-            ];
-        }
-
-        if ($scenario === 'record_unavailable') {
-            return [
-                'success' => false,
-                'status' => 'unavailable',
-                'error_code' => 'BANK_TIMEOUT',
-                'message' => 'Simulated bank verification timed out. Please retry shortly.',
+                'message' => 'IFSC code not found. Check the code printed on your cheque book or passbook.',
             ];
         }
 
@@ -51,19 +40,6 @@ class MockBankVerificationProvider implements BankVerificationProviderInterface
 
     public static function nameSimilarityPercent(string $a, string $b): int
     {
-        $na = self::normalize($a);
-        $nb = self::normalize($b);
-        if ($na === '' || $nb === '') return 0;
-        if ($na === $nb) return 100;
-        similar_text($na, $nb, $percent);
-        return (int) round($percent);
-    }
-
-    private static function normalize(string $s): string
-    {
-        $s = strtolower(trim($s));
-        $s = preg_replace('/\b(mr|mrs|ms|shri|smt|dr)\b\.?/', '', $s);
-        $s = preg_replace('/[^a-z0-9\s]/', ' ', $s);
-        return trim(preg_replace('/\s+/', ' ', $s));
+        return \App\Services\Matching\NameMatcher::score($a, $b);
     }
 }

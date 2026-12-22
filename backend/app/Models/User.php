@@ -99,7 +99,6 @@ class User extends Authenticatable
             'role' => $this->roleSlug(),
             'preferred_language' => $this->preferred_language,
             'accessibility_settings' => $this->accessibility_settings ?? [],
-            'is_demo' => (bool) $this->is_demo,
             'is_active' => (bool) $this->is_active,
             'last_login_at' => $this->last_login_at?->toIso8601String(),
         ];

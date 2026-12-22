@@ -30,7 +30,6 @@ jobs:
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: database/database.sqlite
-          DEMO_MODE_ENABLED: "true"
         run: |
           php artisan migrate --force
           php artisan db:seed --force
@@ -38,7 +37,6 @@ jobs:
         env:
           DB_CONNECTION: sqlite
           DB_DATABASE: ":memory:"
-          DEMO_MODE_ENABLED: "true"
         run: php artisan test
 
   frontend:

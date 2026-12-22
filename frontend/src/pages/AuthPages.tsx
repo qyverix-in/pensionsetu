@@ -1,33 +1,37 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ShieldCheck, UserRound, Briefcase, Settings2, Mail, Smartphone, ArrowLeft } from 'lucide-react';
+import { ShieldCheck, Mail, Smartphone, ArrowLeft, Lock, PhoneOff, Building2 } from 'lucide-react';
 import { PublicLayout } from '@/components/PublicLayout';
-import { Button, Card, Input, Label, FieldError, Badge } from '@/components/ui/primitives';
+import { Button, Card, Input, Label, FieldError } from '@/components/ui/primitives';
 import { useAuth } from '@/contexts/AuthContext';
 import { api, ApiError, setSessionToken } from '@/lib/api';
-import type { User, UserRole, AppLang } from '@/types';
+import type { User, AppLang } from '@/types';
 
 const loginSchema = z.object({
   email: z.string().email('Enter a valid email address'),
   password: z.string().min(6, 'Password must be at least 6 characters'),
 });
 
+/** Only same-site paths may be used as a post-login destination (no open redirects). */
+function safeNext(next: string | null): string | null {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || next.includes('\\')) return null;
+  return next;
+}
+
 export function LoginPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { login, demoLogin, demoModeEnabled, setUser } = useAuth();
+  const { login, setUser } = useAuth();
   const [mode, setMode] = useState<'password' | 'otp'>('password');
   const [error, setError] = useState<string | null>(null);
-  const [demoLoading, setDemoLoading] = useState<UserRole | null>(null);
 
   // OTP state
   const [mobile, setMobile] = useState('');
   const [otpSent, setOtpSent] = useState(false);
-  const [demoOtpHint, setDemoOtpHint] = useState<string | null>(null);
   const [otpCode, setOtpCode] = useState('');
   const [otpBusy, setOtpBusy] = useState(false);
 
@@ -36,10 +40,11 @@ export function LoginPage() {
     defaultValues: { email: '', password: '' },
   });
 
+  const [loginParams] = useSearchParams();
   const redirectForRole = (u: User) => {
     if (u.role === 'admin') navigate('/admin');
     else if (u.role === 'officer') navigate('/officer');
-    else navigate('/dashboard');
+    else navigate(safeNext(loginParams.get('next')) ?? '/dashboard');
   };
 
   const onSubmitPassword = async (vals: z.infer<typeof loginSchema>) => {
@@ -52,29 +57,15 @@ export function LoginPage() {
     }
   };
 
-  const onDemo = async (role: UserRole) => {
-    setError(null);
-    setDemoLoading(role);
-    try {
-      const u = await demoLogin(role);
-      redirectForRole(u);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Demo sign-in unavailable');
-    } finally {
-      setDemoLoading(null);
-    }
-  };
-
   const onRequestOtp = async () => {
     setError(null);
     setOtpBusy(true);
     try {
-      const res = await api.post<{ message: string; demo_otp_preview?: string }>('/auth/otp/request', {
+      await api.post<{ message: string }>('/auth/otp/request', {
         mobile,
         purpose: 'login',
       });
       setOtpSent(true);
-      setDemoOtpHint(res.demo_otp_preview ?? null);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to send OTP');
     } finally {
@@ -165,9 +156,11 @@ export function LoginPage() {
                 <Input
                   id="otp-mobile"
                   type="tel"
-                  placeholder="9000000001"
+                  inputMode="numeric"
+                  autoComplete="tel-national"
+                  maxLength={10}
                   value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
+                  onChange={(e) => setMobile(e.target.value.replace(/\D/g, ''))}
                 />
               </div>
               {!otpSent ? (
@@ -176,12 +169,9 @@ export function LoginPage() {
                 </Button>
               ) : (
                 <>
-                  {demoOtpHint && (
-                    <div className="rounded-xl border border-mint bg-teal-soft p-3 text-xs text-teal-deep dark:bg-teal-deep/60 dark:text-mint">
-                      <p className="font-semibold">{t('auth.otpSentHint')}</p>
-                      <p className="mt-1 font-extrabold text-sm tracking-widest">DEMO OTP: {demoOtpHint}</p>
-                    </div>
-                  )}
+                  <div role="status" className="rounded-xl border border-mint bg-teal-soft p-3 text-xs font-semibold text-teal-deep dark:bg-teal-deep/60 dark:text-mint">
+                    {t('auth.otpSentHint')}
+                  </div>
                   <div>
                     <Label htmlFor="otp-code">{t('auth.otpCode')}</Label>
                     <Input
@@ -214,55 +204,24 @@ export function LoginPage() {
         </Card>
 
         <Card className="lg:col-span-5 p-6 space-y-4 bg-teal-soft/50 dark:bg-[#0B2A2B]">
-          <div className="flex items-center justify-between">
-            <h2 className="text-base font-extrabold text-teal-deep dark:text-white flex items-center gap-2">
-              <ShieldCheck className="h-5 w-5 text-teal-primary dark:text-mint" aria-hidden="true" />
-              {t('auth.demoAccessTitle')}
-            </h2>
-            <Badge variant={demoModeEnabled ? 'success' : 'neutral'}>
-              {demoModeEnabled ? 'Active' : 'Disabled'}
-            </Badge>
-          </div>
-          <p className="text-xs text-muted-foreground leading-relaxed">{t('auth.demoAccessNote')}</p>
-
-          {demoModeEnabled ? (
-            <div className="space-y-2.5 pt-1">
-              <Button
-                type="button"
-                variant="primary"
-                className="w-full justify-start"
-                disabled={demoLoading !== null}
-                onClick={() => onDemo('citizen')}
-              >
-                <UserRound className="h-4 w-4" aria-hidden="true" />
-                {demoLoading === 'citizen' ? t('app.loading') : t('auth.demoCitizen')}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                className="w-full justify-start"
-                disabled={demoLoading !== null}
-                onClick={() => onDemo('officer')}
-              >
-                <Briefcase className="h-4 w-4" aria-hidden="true" />
-                {demoLoading === 'officer' ? t('app.loading') : t('auth.demoOfficer')}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full justify-start"
-                disabled={demoLoading !== null}
-                onClick={() => onDemo('admin')}
-              >
-                <Settings2 className="h-4 w-4" aria-hidden="true" />
-                {demoLoading === 'admin' ? t('app.loading') : t('auth.demoAdmin')}
-              </Button>
-            </div>
-          ) : (
-            <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
-              Demo quick-entry is disabled by server configuration (DEMO_MODE_ENABLED=false).
-            </p>
-          )}
+          <h2 className="text-base font-extrabold text-teal-deep dark:text-white flex items-center gap-2">
+            <ShieldCheck className="h-5 w-5 text-teal-primary dark:text-mint" aria-hidden="true" />
+            {t('auth.secureTitle')}
+          </h2>
+          <ul className="space-y-3 text-xs text-muted-foreground leading-relaxed">
+            <li className="flex gap-2.5">
+              <PhoneOff className="h-4 w-4 shrink-0 text-teal-primary dark:text-mint" aria-hidden="true" />
+              <span>{t('auth.secureTipOtp')}</span>
+            </li>
+            <li className="flex gap-2.5">
+              <Lock className="h-4 w-4 shrink-0 text-teal-primary dark:text-mint" aria-hidden="true" />
+              <span>{t('auth.secureTipDevice')}</span>
+            </li>
+            <li className="flex gap-2.5">
+              <Building2 className="h-4 w-4 shrink-0 text-teal-primary dark:text-mint" aria-hidden="true" />
+              <span>{t('auth.secureTipStaff')}</span>
+            </li>
+          </ul>
         </Card>
       </div>
     </PublicLayout>
@@ -273,7 +232,7 @@ const registerSchema = z
   .object({
     name: z.string().min(2, 'Enter your full name'),
     email: z.string().email('Enter a valid email address'),
-    mobile: z.string().regex(/^[6-9]\d{9}$/, 'Enter a 10-digit fictional demo mobile number'),
+    mobile: z.string().regex(/^[6-9]\d{9}$/, 'Enter a valid 10-digit Indian mobile number'),
     password: z.string().min(8, 'Use at least 8 characters'),
     password_confirmation: z.string(),
   })
@@ -286,6 +245,7 @@ export function RegisterPage() {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const { register } = useAuth();
+  const [registerParams] = useSearchParams();
   const [error, setError] = useState<string | null>(null);
 
   const form = useForm<z.infer<typeof registerSchema>>({
@@ -298,7 +258,7 @@ export function RegisterPage() {
     try {
       const lang = (i18n.language?.slice(0, 2) || 'en') as AppLang;
       await register({ ...vals, preferred_language: lang });
-      navigate('/onboarding');
+      navigate(safeNext(registerParams.get('next')) ?? '/start');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Registration failed');
     }
@@ -397,7 +357,7 @@ export function ForgotPasswordPage() {
               <Input id="fp-email" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <Button type="submit" size="lg" className="w-full" disabled={busy}>
-              {busy ? t('app.loading') : 'Send Reset Link'}
+              {busy ? t('app.loading') : t('auth.sendResetLink')}
             </Button>
           </form>
           {status && (
@@ -409,4 +369,101 @@ export function ForgotPasswordPage() {
       </div>
     </PublicLayout>
   );
+}
+
+export function ResetPasswordPage() {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const token = params.get('token') ?? '';
+  const email = params.get('email') ?? '';
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const linkValid = token.length > 0 && email.length > 0;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError(t('auth.passwordRules'));
+      return;
+    }
+    if (password !== confirm) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await api.post<{ message: string }>('/auth/reset-password', {
+        token,
+        email,
+        password,
+        password_confirmation: confirm,
+      });
+      setDone(res.message);
+      setTimeout(() => navigate('/login', { replace: true }), 2500);
+    } catch (err) {
+      setError(err instanceof ApiError ? firstValidationMessage(err) : 'Unable to reset password.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <PublicLayout>
+      <div className="max-w-md mx-auto px-4 py-14">
+        <Card className="p-6 sm:p-8 space-y-5">
+          <Link to="/login" className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-primary hover:underline dark:text-mint">
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            {t('nav.login')}
+          </Link>
+          <div>
+            <h1 className="text-2xl font-extrabold text-teal-deep dark:text-white">{t('auth.resetTitle')}</h1>
+            <p className="text-sm text-muted-foreground mt-1">{t('auth.resetSubtitle')}</p>
+          </div>
+          {!linkValid ? (
+            <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-semibold text-rose-800">
+              {t('auth.resetInvalidLink')}{' '}
+              <Link to="/forgot-password" className="underline">{t('auth.forgotTitle')}</Link>
+            </div>
+          ) : done ? (
+            <div role="status" className="rounded-xl border border-mint bg-teal-soft p-3 text-xs font-semibold text-teal-deep">
+              {done}
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              <div>
+                <Label htmlFor="rp-email">{t('auth.email')}</Label>
+                <Input id="rp-email" type="email" value={email} readOnly aria-readonly="true" />
+              </div>
+              <div>
+                <Label htmlFor="rp-password">{t('auth.newPassword')}</Label>
+                <Input id="rp-password" type="password" autoComplete="new-password" required value={password} onChange={(e) => setPassword(e.target.value)} aria-describedby="rp-rules" />
+                <p id="rp-rules" className="mt-1 text-[11px] text-muted-foreground">{t('auth.passwordRules')}</p>
+              </div>
+              <div>
+                <Label htmlFor="rp-confirm">{t('auth.confirmPassword')}</Label>
+                <Input id="rp-confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              </div>
+              <FieldError message={error} />
+              <Button type="submit" size="lg" className="w-full" disabled={busy}>
+                {busy ? t('app.loading') : t('auth.resetSubmit')}
+              </Button>
+            </form>
+          )}
+        </Card>
+      </div>
+    </PublicLayout>
+  );
+}
+
+/** Prefer the first Laravel field error over the generic "The given data was invalid." */
+export function firstValidationMessage(err: ApiError): string {
+  const data = err.data as { errors?: Record<string, string[]> } | null;
+  const first = data?.errors ? Object.values(data.errors)[0]?.[0] : undefined;
+  return first ?? err.message;
 }

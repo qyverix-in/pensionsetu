@@ -1,40 +1,34 @@
 <?php
 
+use App\Http\Controllers\Api\AccountController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\ApplicationController;
 use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\DemoController;
+use App\Http\Controllers\Api\JourneyController;
 use App\Http\Controllers\Api\OfficerController;
 use App\Http\Controllers\Api\PublicController;
 use Illuminate\Support\Facades\Route;
 
-// Public health, configuration & sanitized evaluation benchmark
+// Public health, configuration & IFSC lookup
 Route::prefix('public')->group(function () {
     Route::get('config', [PublicController::class, 'config']);
     Route::get('health', [PublicController::class, 'health']);
     Route::get('ifsc', [PublicController::class, 'ifscDirectory']);
     Route::get('ifsc/{code}', [PublicController::class, 'ifscLookup']);
-    Route::get('evaluation/latest', [PublicController::class, 'evaluationLatest']);
 });
 
 // Rate-limited authentication routes
-Route::prefix('auth')->middleware('throttle:20,1')->group(function () {
+Route::prefix('auth')->middleware('throttle:auth')->group(function () {
     Route::post('register', [AuthController::class, 'register']);
     Route::post('login', [AuthController::class, 'login']);
-    Route::post('otp/request', [AuthController::class, 'requestOtp']);
+    Route::post('otp/request', [AuthController::class, 'requestOtp'])->middleware('throttle:otp');
     Route::post('otp/verify', [AuthController::class, 'verifyOtp']);
     Route::post('forgot-password', [AuthController::class, 'forgotPassword']);
-});
-
-// Isolated Demo Mode endpoints (gated by DEMO_MODE_ENABLED server config)
-Route::prefix('demo')->middleware('throttle:30,1')->group(function () {
-    Route::post('session', [DemoController::class, 'session']);
-    Route::get('scenarios', [DemoController::class, 'scenarios']);
-    Route::post('reset', [DemoController::class, 'reset'])->middleware('auth:sanctum');
+    Route::post('reset-password', [AuthController::class, 'resetPassword']);
 });
 
 // Authenticated API routes
-Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'throttle:120,1'])->group(function () {
     // Session & profile preferences
     Route::prefix('auth')->group(function () {
         Route::get('me', [AuthController::class, 'me']);
@@ -42,7 +36,16 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::post('logout-all', [AuthController::class, 'logoutAll']);
         Route::patch('preferences', [AuthController::class, 'updatePreferences']);
         Route::get('login-history', [AuthController::class, 'loginHistory']);
+        Route::post('change-password', [AuthController::class, 'changePassword'])->middleware('throttle:password-change');
     });
+
+    // Data-principal rights & notification centre
+    Route::prefix('account')->group(function () {
+        Route::get('export', [AccountController::class, 'exportData'])->middleware('throttle:account-export');
+        Route::delete('/', [AccountController::class, 'deleteAccount'])->middleware('throttle:account-delete');
+    });
+    Route::get('notifications', [AccountController::class, 'notifications']);
+    Route::post('notifications/{uuid}/read', [AccountController::class, 'markNotificationRead']);
 
     // Citizen dashboard, notifications & consents
     Route::get('citizen/dashboard', [ApplicationController::class, 'citizenDashboard']);
@@ -56,11 +59,22 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::post('applications/{uuid}/validate', [ApplicationController::class, 'validateApp']);
     Route::post('applications/{uuid}/verify-identity', [ApplicationController::class, 'verifyIdentity']);
     Route::post('applications/{uuid}/verify-bank', [ApplicationController::class, 'verifyBank']);
-    Route::post('applications/{uuid}/documents', [ApplicationController::class, 'uploadDocument'])->middleware('throttle:30,1');
+    Route::post('applications/{uuid}/documents', [ApplicationController::class, 'uploadDocument'])->middleware('throttle:uploads');
     Route::post('applications/{uuid}/documents/{docUuid}/extraction', [ApplicationController::class, 'saveExtraction']);
     Route::post('applications/{uuid}/request-human-review', [ApplicationController::class, 'requestHumanReview']);
-    Route::post('applications/{uuid}/submit', [ApplicationController::class, 'submitAndPay']);
+    Route::get('applications/{uuid}/submission-check', [ApplicationController::class, 'submissionCheck']);
+    Route::post('applications/{uuid}/submit', [ApplicationController::class, 'submitAndPay'])->middleware('throttle:submit');
+    Route::post('applications/{uuid}/withdraw', [ApplicationController::class, 'withdraw']);
     Route::get('applications/{uuid}/acknowledgement', [ApplicationController::class, 'acknowledgementPdf']);
+
+    // Journeys: Tatkal NPS, existing PRAN, profile completeness & reminders
+    Route::patch('applications/{uuid}/journey', [JourneyController::class, 'changeJourney']);
+    Route::get('applications/{uuid}/tatkal', [JourneyController::class, 'tatkalStatus']);
+    Route::post('applications/{uuid}/tatkal/activate', [JourneyController::class, 'tatkalActivate'])->middleware('throttle:submit');
+    Route::get('applications/{uuid}/profile-completeness', [JourneyController::class, 'profileCompleteness']);
+    Route::post('applications/{uuid}/profile/complete', [JourneyController::class, 'completeProfile'])->middleware('throttle:submit');
+    Route::patch('applications/{uuid}/reminders', [JourneyController::class, 'updateReminders']);
+    Route::post('applications/{uuid}/issues/{id}/acknowledge', [JourneyController::class, 'acknowledgeIssue'])->whereNumber('id');
 
     // Authorized private document streaming (outside public web root)
     Route::get('documents/{docUuid}/content', [ApplicationController::class, 'documentContent']);
@@ -76,7 +90,8 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::get('analytics', [AdminController::class, 'analytics']);
         Route::get('users', [AdminController::class, 'users']);
-        Route::patch('users/{id}/role', [AdminController::class, 'updateUserRole']);
+        Route::patch('users/{id}/role', [AdminController::class, 'updateUserRole'])->whereNumber('id');
+        Route::patch('users/{id}/status', [AdminController::class, 'updateUserStatus'])->whereNumber('id');
         Route::post('applications/{uuid}/assign', [AdminController::class, 'assignOfficer']);
         Route::get('consents', [AdminController::class, 'consents']);
         Route::get('audit-logs', [AdminController::class, 'auditLogs']);
@@ -86,5 +101,7 @@ Route::middleware(['auth:sanctum', 'throttle:120,1'])->group(function () {
         Route::get('export/pdf', [AdminController::class, 'exportPdfReport']);
         Route::post('evaluation/run', [AdminController::class, 'runEvaluation']);
         Route::get('evaluation/runs', [AdminController::class, 'evaluationRuns']);
+        Route::get('evaluation/latest', [PublicController::class, 'evaluationLatest']);
+        Route::post('ifsc/import', [AdminController::class, 'importIfsc']);
     });
 });

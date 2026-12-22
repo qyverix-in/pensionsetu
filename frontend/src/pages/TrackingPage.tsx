@@ -1,10 +1,11 @@
+import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, Clock, Download, MessageSquare, ArrowRight, FileCheck2 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { Button, Card, CardHeader, CardTitle, CardContent, Badge, Skeleton } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import { formatDateTime, safeDownloadBlob, statusColorClass, cn } from '@/lib/utils';
 import type { ApplicationData } from '@/types';
 
@@ -24,6 +25,17 @@ export function TrackingPage() {
   });
 
   const app = data?.application;
+  const qc = useQueryClient();
+  const [confirmWithdraw, setConfirmWithdraw] = useState(false);
+  const withdraw = useMutation({
+    mutationFn: () => api.post<{ application: ApplicationData }>(`/applications/${app!.uuid}/withdraw`, {}),
+    onSuccess: (res) => {
+      setConfirmWithdraw(false);
+      qc.setQueryData(['tracking', uuid ?? 'latest'], { application: res.application });
+      qc.invalidateQueries({ queryKey: ['citizen-dashboard'] });
+    },
+  });
+  const canWithdraw = app ? !['registration_completed', 'withdrawn'].includes(app.status) : false;
 
   const downloadAck = async () => {
     if (!app) return;
@@ -44,20 +56,46 @@ export function TrackingPage() {
             </p>
           </div>
           {app && (
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               <Button variant="outline" size="sm" onClick={downloadAck}>
                 <Download className="h-4 w-4" aria-hidden="true" />
                 {t('dashboard.downloadAck')}
               </Button>
-              <Button asChild variant="primary" size="sm">
-                <Link to={`/onboarding/${app.uuid}`}>
-                  {t('dashboard.resume')}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </Button>
+              {canWithdraw && (
+                <Button variant="outline" size="sm" onClick={() => setConfirmWithdraw(true)}>
+                  {t('submission.withdraw')}
+                </Button>
+              )}
+              {app.status !== 'withdrawn' && (
+                <Button asChild variant="primary" size="sm">
+                  <Link to={`/onboarding/${app.uuid}`}>
+                    {t('dashboard.resume')}
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                </Button>
+              )}
             </div>
           )}
         </div>
+
+        {confirmWithdraw && app && (
+          <div role="alertdialog" aria-labelledby="withdraw-q" className="rounded-xl border border-rose-300 bg-rose-50 p-4 flex flex-wrap items-center justify-between gap-3 dark:bg-rose-950/30 dark:border-rose-800">
+            <p id="withdraw-q" className="text-xs font-semibold text-rose-900 dark:text-rose-100">{t('submission.withdrawConfirm')}</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setConfirmWithdraw(false)} disabled={withdraw.isPending}>
+                {t('app.cancel', { defaultValue: 'Cancel' })}
+              </Button>
+              <Button size="sm" variant="danger" onClick={() => withdraw.mutate()} disabled={withdraw.isPending}>
+                {withdraw.isPending ? t('app.loading') : t('submission.withdraw')}
+              </Button>
+            </div>
+            {withdraw.error && (
+              <p role="alert" className="w-full text-xs font-semibold text-rose-800">
+                {withdraw.error instanceof ApiError ? withdraw.error.message : 'Unable to withdraw.'}
+              </p>
+            )}
+          </div>
+        )}
 
         {isLoading ? (
           <Skeleton className="h-64" />
@@ -73,9 +111,9 @@ export function TrackingPage() {
                 <div>
                   <p className="text-xs font-bold uppercase text-muted-foreground">{t('dashboard.refNumber')}</p>
                   <p className="text-lg font-extrabold text-teal-deep dark:text-white">{app.reference_number}</p>
-                  {app.demo_pran && (
+                  {app.pran && (
                     <p className="text-xs font-bold text-emerald-700 dark:text-emerald-300 mt-0.5">
-                      {t('dashboard.demoPran')}: {app.demo_pran}
+                      {t('dashboard.pran')}: {app.pran}
                     </p>
                   )}
                 </div>

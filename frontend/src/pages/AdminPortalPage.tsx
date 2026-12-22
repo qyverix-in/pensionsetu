@@ -17,8 +17,8 @@ import {
 } from 'recharts';
 import { Download, FileText, FlaskConical, Users, ShieldCheck, ScrollText, Settings, BarChart3 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
-import { Button, Card, CardHeader, CardTitle, CardContent, Badge, SelectInput, Skeleton } from '@/components/ui/primitives';
-import { api } from '@/lib/api';
+import { Button, Card, CardHeader, CardTitle, CardContent, Badge, SelectInput, Skeleton, Input, Label } from '@/components/ui/primitives';
+import { api, ApiError } from '@/lib/api';
 import { formatDateTime, safeDownloadBlob, statusColorClass, cn } from '@/lib/utils';
 
 const PIE_COLORS = ['#083B3C', '#087F78', '#FFAA6A', '#A6E4D3'];
@@ -28,6 +28,9 @@ export function AdminPortalPage() {
   const qc = useQueryClient();
   const [tab, setTab] = useState<'analytics' | 'users' | 'consents' | 'audit' | 'settings'>('analytics');
   const [notice, setNotice] = useState<string | null>(null);
+  const [userSearch, setUserSearch] = useState('');
+  const [userPage, setUserPage] = useState(1);
+  const [auditAction, setAuditAction] = useState('');
 
   const { data: analytics, isLoading } = useQuery<{
     synthetic_notice: string;
@@ -39,7 +42,12 @@ export function AdminPortalPage() {
       completion_rate: number;
       correction_rate: number;
       avg_processing_hours: number;
+      avg_hours_to_submit?: number;
     };
+    by_journey?: Array<{ journey_type: string; count: number }>;
+    idle_drafts_by_step?: Array<{ step: number; count: number }>;
+    pending_verifications?: Record<string, number>;
+    profile_tracking?: { pending: number; due_within_90_days: number; overdue: number };
     by_status: Array<{ status: string; count: number }>;
     by_language: Array<{ language: string; count: number }>;
     abandonment_by_step: Array<{ step: number; count: number }>;
@@ -52,10 +60,20 @@ export function AdminPortalPage() {
     queryFn: () => api.get('/admin/analytics'),
   });
 
-  const { data: usersData } = useQuery<{ users: Array<{ id: number; name: string; email: string; role: string; is_demo: boolean }> }>({
-    queryKey: ['admin-users'],
-    queryFn: () => api.get('/admin/users'),
-    enabled: tab === 'users' || tab === 'analytics',
+  type AdminUser = { id: number; name: string; email: string; role: string; is_active: boolean; last_login_at: string | null };
+  type PageMeta = { current_page: number; last_page: number; total: number };
+
+  const { data: usersData } = useQuery<{ users: AdminUser[]; meta?: PageMeta }>({
+    queryKey: ['admin-users', userSearch, userPage],
+    queryFn: () => api.get(`/admin/users?search=${encodeURIComponent(userSearch)}&page=${userPage}&per_page=25`),
+    enabled: tab === 'users',
+  });
+
+  // Assignment dropdown needs every active officer, independent of the paginated user list.
+  const { data: officersData } = useQuery<{ users: AdminUser[] }>({
+    queryKey: ['admin-officers'],
+    queryFn: () => api.get('/admin/users?role=officer&status=active&per_page=100'),
+    enabled: tab === 'analytics',
   });
 
   const { data: consentsData } = useQuery<{ consents: Array<{ id: number; purpose: string; consent_version: string; granted: boolean; granted_at: string | null; user?: { name: string }; application?: { reference_number: string } }> }>({
@@ -65,8 +83,8 @@ export function AdminPortalPage() {
   });
 
   const { data: auditData } = useQuery<{ logs: Array<{ id: number; action: string; actor_role: string | null; entity_type: string | null; entity_id: string | null; ip_address: string | null; created_at: string }> }>({
-    queryKey: ['admin-audit'],
-    queryFn: () => api.get('/admin/audit-logs'),
+    queryKey: ['admin-audit', auditAction],
+    queryFn: () => api.get(`/admin/audit-logs?action=${encodeURIComponent(auditAction)}`),
     enabled: tab === 'audit',
   });
 
@@ -80,8 +98,23 @@ export function AdminPortalPage() {
     mutationFn: ({ id, role }: { id: number; role: string }) => api.patch(`/admin/users/${id}/role`, { role }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['admin-users'] });
-      setNotice('User role updated and logged.');
+      qc.invalidateQueries({ queryKey: ['admin-officers'] });
+      setNotice('User role updated and logged. The user must sign in again.');
     },
+    onError: (err) => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] });
+      setNotice(err instanceof ApiError ? err.message : 'Unable to update role.');
+    },
+  });
+
+  const updateStatus = useMutation({
+    mutationFn: ({ id, is_active }: { id: number; is_active: boolean }) => api.patch(`/admin/users/${id}/status`, { is_active }),
+    onSuccess: (_res, vars) => {
+      qc.invalidateQueries({ queryKey: ['admin-users'] });
+      qc.invalidateQueries({ queryKey: ['admin-officers'] });
+      setNotice(vars.is_active ? 'User re-activated.' : 'User deactivated and all sessions revoked.');
+    },
+    onError: (err) => setNotice(err instanceof ApiError ? err.message : 'Unable to update user status.'),
   });
 
   const assignOfficer = useMutation({
@@ -91,9 +124,10 @@ export function AdminPortalPage() {
       qc.invalidateQueries({ queryKey: ['admin-analytics'] });
       setNotice('Officer assigned cleanly.');
     },
+    onError: (err) => setNotice(err instanceof ApiError ? err.message : 'Unable to assign officer.'),
   });
 
-  const officers = (usersData?.users ?? []).filter((u) => u.role === 'officer' || u.role === 'admin');
+  const officers = officersData?.users ?? [];
 
   const downloadCsv = async () => {
     const blob = await api.download('/admin/export/csv');
@@ -109,7 +143,6 @@ export function AdminPortalPage() {
       <div className="space-y-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <Badge variant="orange">{t('app.syntheticDataLabel')}</Badge>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-teal-deep dark:text-white tracking-tight mt-1">
               {t('admin.title')}
             </h1>
@@ -183,6 +216,41 @@ export function AdminPortalPage() {
                     <p className="text-2xl font-extrabold text-teal-deep dark:text-white mt-1">{k.val}</p>
                   </Card>
                 ))}
+              </div>
+
+              {/* Journey mix, verification queue and Tatkal profile deadlines (anonymised counts) */}
+              <div className="grid lg:grid-cols-3 gap-4">
+                <Card className="p-4 space-y-2">
+                  <p className="text-sm font-extrabold text-teal-deep dark:text-white">{t('adminX.journeys')}</p>
+                  <ul className="space-y-1 text-sm">
+                    {(analytics.by_journey ?? []).map((j) => (
+                      <li key={j.journey_type} className="flex justify-between"><span>{t(`start.journey.${j.journey_type}`, { defaultValue: j.journey_type })}</span><strong>{j.count}</strong></li>
+                    ))}
+                  </ul>
+                  <p className="pt-1 text-xs text-muted-foreground">{t('adminX.avgToSubmit', { hours: analytics.kpis.avg_hours_to_submit ?? 0 })}</p>
+                </Card>
+                <Card className="p-4 space-y-2">
+                  <p className="text-sm font-extrabold text-teal-deep dark:text-white">{t('adminX.pendingVerifications')}</p>
+                  <ul className="space-y-1 text-sm">
+                    {Object.entries(analytics.pending_verifications ?? {}).map(([k, v]) => (
+                      <li key={k} className="flex justify-between"><span>{t(`adminX.pv.${k}`, { defaultValue: k })}</span><strong>{v}</strong></li>
+                    ))}
+                  </ul>
+                </Card>
+                <Card className="p-4 space-y-2">
+                  <p className="text-sm font-extrabold text-teal-deep dark:text-white">{t('adminX.profileTracking')}</p>
+                  <ul className="space-y-1 text-sm">
+                    <li className="flex justify-between"><span>{t('adminX.pt.pending')}</span><strong>{analytics.profile_tracking?.pending ?? 0}</strong></li>
+                    <li className="flex justify-between"><span>{t('adminX.pt.dueSoon')}</span><strong className="text-amber-700 dark:text-amber-300">{analytics.profile_tracking?.due_within_90_days ?? 0}</strong></li>
+                    <li className="flex justify-between"><span>{t('adminX.pt.overdue')}</span><strong className="text-rose-700 dark:text-rose-300">{analytics.profile_tracking?.overdue ?? 0}</strong></li>
+                  </ul>
+                  <p className="pt-1 text-sm font-extrabold text-teal-deep dark:text-white">{t('adminX.idleDrafts')}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {(analytics.idle_drafts_by_step ?? []).length
+                      ? (analytics.idle_drafts_by_step ?? []).map((d) => t('adminX.idleStep', { step: d.step, count: d.count })).join(' · ')
+                      : t('adminX.none')}
+                  </p>
+                </Card>
               </div>
 
               <div className="grid lg:grid-cols-12 gap-6">
@@ -323,15 +391,29 @@ export function AdminPortalPage() {
 
         {tab === 'users' && (
           <Card>
-            <CardHeader><CardTitle className="text-base">{t('admin.users')}</CardTitle></CardHeader>
-            <CardContent className="overflow-x-auto">
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle className="text-base">{t('admin.users')}</CardTitle>
+              <div className="flex items-center gap-2">
+                <Label htmlFor="user-search" className="sr-only">Search users</Label>
+                <Input
+                  id="user-search"
+                  className="h-8 text-xs w-56"
+                  placeholder="Search name or email"
+                  value={userSearch}
+                  onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
+                />
+                {usersData?.meta && <span className="text-xs text-muted-foreground">{usersData.meta.total} users</span>}
+              </div>
+            </CardHeader>
+            <CardContent className="overflow-x-auto space-y-3">
               <table className="w-full text-xs text-left">
                 <thead>
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="py-2 pr-3">Name</th>
                     <th className="py-2 pr-3">Email</th>
-                    <th className="py-2 pr-3">Type</th>
-                    <th className="py-2">Role</th>
+                    <th className="py-2 pr-3">Last login</th>
+                    <th className="py-2 pr-3">Role</th>
+                    <th className="py-2">Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -339,9 +421,10 @@ export function AdminPortalPage() {
                     <tr key={u.id} className="border-b border-border/50 last:border-0">
                       <td className="py-2.5 pr-3 font-bold">{u.name}</td>
                       <td className="py-2.5 pr-3 font-mono">{u.email}</td>
-                      <td className="py-2.5 pr-3"><Badge variant={u.is_demo ? 'orange' : 'neutral'}>{u.is_demo ? 'demo' : 'synthetic'}</Badge></td>
-                      <td className="py-2.5">
+                      <td className="py-2.5 pr-3 text-muted-foreground">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '—'}</td>
+                      <td className="py-2.5 pr-3">
                         <SelectInput
+                          aria-label={`Role for ${u.name}`}
                           className="h-8 text-xs w-32"
                           value={u.role}
                           onChange={(e) => updateRole.mutate({ id: u.id, role: e.target.value })}
@@ -351,10 +434,28 @@ export function AdminPortalPage() {
                           <option value="admin">admin</option>
                         </SelectInput>
                       </td>
+                      <td className="py-2.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={u.is_active ? 'outline' : 'primary'}
+                          disabled={updateStatus.isPending}
+                          onClick={() => updateStatus.mutate({ id: u.id, is_active: !u.is_active })}
+                        >
+                          {u.is_active ? 'Deactivate' : 'Activate'}
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+              {usersData?.meta && usersData.meta.last_page > 1 && (
+                <div className="flex items-center justify-end gap-2 text-xs">
+                  <Button type="button" size="sm" variant="outline" disabled={userPage <= 1} onClick={() => setUserPage((p) => p - 1)}>Previous</Button>
+                  <span>Page {usersData.meta.current_page} of {usersData.meta.last_page}</span>
+                  <Button type="button" size="sm" variant="outline" disabled={userPage >= usersData.meta.last_page} onClick={() => setUserPage((p) => p + 1)}>Next</Button>
+                </div>
+              )}
             </CardContent>
           </Card>
         )}
@@ -393,7 +494,13 @@ export function AdminPortalPage() {
 
         {tab === 'audit' && (
           <Card>
-            <CardHeader><CardTitle className="text-base">{t('admin.auditLogs')} (PII Redacted)</CardTitle></CardHeader>
+            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+              <CardTitle className="text-base">{t('admin.auditLogs')} (PII Redacted)</CardTitle>
+              <div>
+                <Label htmlFor="audit-filter" className="sr-only">Filter by action</Label>
+                <Input id="audit-filter" className="h-8 text-xs w-56" placeholder="Filter action, e.g. login_" value={auditAction} onChange={(e) => setAuditAction(e.target.value)} />
+              </div>
+            </CardHeader>
             <CardContent className="overflow-x-auto">
               <table className="w-full text-xs text-left">
                 <thead>

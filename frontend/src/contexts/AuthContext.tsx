@@ -1,16 +1,14 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, setSessionToken } from '@/lib/api';
 import { setAppLanguage } from '@/i18n';
-import type { User, UserRole, AppLang } from '@/types';
+import type { User, AppLang } from '@/types';
 
 interface AuthContextValue {
   user: User | null;
   loading: boolean;
-  demoModeEnabled: boolean;
   refreshUser: () => Promise<User | null>;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: { name: string; email: string; mobile: string; password: string; password_confirmation: string; preferred_language: AppLang }) => Promise<User>;
-  demoLogin: (role: UserRole) => Promise<User>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
@@ -21,15 +19,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
-  const [demoModeEnabled, setDemoModeEnabled] = useState(false);
 
   const refreshUser = useCallback(async () => {
-    try {
-      const cfg = await api.get<{ demo_mode_enabled: boolean }>('/public/config');
-      setDemoModeEnabled(Boolean(cfg.demo_mode_enabled));
-    } catch {
-      // keep default false if offline
-    }
     try {
       const res = await api.get<{ user: User }>('/auth/me');
       setUser(res.user);
@@ -78,14 +69,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return res.user;
   };
 
-  const demoLogin = async (role: UserRole) => {
-    await ensureCsrf();
-    const res = await api.post<{ user: User; token?: string }>('/demo/session', { role });
-    setSessionToken(null);
-    setUser(res.user);
-    return res.user;
-  };
-
   const logout = async () => {
     try {
       await api.post('/auth/logout');
@@ -109,11 +92,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       value={{
         user,
         loading,
-        demoModeEnabled,
         refreshUser,
         login,
         register,
-        demoLogin,
         logout,
         logoutAll,
         setUser,

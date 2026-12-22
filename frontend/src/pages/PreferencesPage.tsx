@@ -6,6 +6,7 @@ import { LogOut, History, Accessibility, Shield } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { Button, Card, CardHeader, CardTitle, CardContent, ToggleSwitch, Label } from '@/components/ui/primitives';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { AccountSecurityCard } from '@/components/AccountSecurityCard';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
@@ -50,7 +51,7 @@ export function PreferencesPage() {
             {t('nav.settings')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage language, accessibility, session security, and login history.
+            Manage language, accessibility, password, privacy, session security, and login history.
           </p>
         </div>
 
@@ -134,6 +135,8 @@ export function PreferencesPage() {
             </Button>
           </CardContent>
         </Card>
+
+        <AccountSecurityCard />
 
         <Card>
           <CardHeader>

@@ -3,8 +3,6 @@
     "name": "PensionSetu",
     "tagline": "Your retirement journey, simplified.",
     "developer": "Developed by Qyverix Software Solutions",
-    "demoBanner": "Independent Demonstration Prototype — Not affiliated with or certified by PFRDA or any government authority. Use fictional demo data only.",
-    "demoBadge": "Demo Mode",
     "offlineNotice": "Connection lost. Unsaved edits are held safely in memory. Last confirmed server checkpoint:",
     "backOnline": "Connection restored. Syncing pending checkpoint...",
     "loading": "Loading...",
@@ -22,11 +20,10 @@
     "reset": "Reset",
     "confirm": "Confirm",
     "skipToContent": "Skip to main content",
-    "syntheticDataLabel": "Synthetic demonstration data"
+    "disclaimer": "Not affiliated with, endorsed by, or certified by PFRDA or any government authority."
   },
   "nav": {
     "home": "Home",
-    "demo": "Demo Centre",
     "evaluation": "Evaluation",
     "dashboard": "Dashboard",
     "onboarding": "Application",
@@ -40,47 +37,44 @@
     "register": "Create Account",
     "logout": "Sign Out",
     "startApp": "Start My Application",
-    "exploreDemo": "Explore Interactive Demo"
+    "learn": "Learn about NPS",
+    "myApplication": "My application",
+    "profileCheck": "Profile completeness"
   },
   "landing": {
-    "eyebrow": "Inspired by PFRDA Innovate4NPS Hackathon 2026 · Problem Statement 1",
+    "eyebrow": "National Pension System · Digital onboarding",
     "heroTitle": "Digital pension onboarding that catches mistakes before you submit.",
     "heroSubtitle": "A calm, mobile-first, multilingual onboarding experience built with on-device document checks, transparent cross-document validation, and human-friendly correction guidance in English, Telugu, and Hindi.",
     "primaryCta": "Start My Application",
-    "secondaryCta": "Explore Interactive Demo",
+    "secondaryCta": "Sign in",
     "trust1": "On-device OCR scanning",
     "trust2": "English · తెలుగు · हिन्दी",
-    "trust3": "No real government IDs needed",
+    "trust3": "Your data stays encrypted",
     "previewTitle": "Pre-submission catch in action",
     "previewBadge": "Live Validation Preview",
-    "previewScenario": "Sample Applicant: Lakshmi Narayanan",
-    "previewFormDob": "Entered DOB: 15 Aug 1986",
-    "previewDocDob": "Sample ID DOB: 15 Aug 1985",
+    "previewScenario": "Birth-year check",
     "previewAlert": "The birth year on your form differs from your ID. Please check it before continuing.",
     "previewScoreLabel": "Application Readiness Indicator",
     "previewScoreNote": "Completeness measure only — never an approval probability.",
     "howTitle": "How PensionSetu simplifies onboarding",
     "howSubtitle": "Four thoughtful stages replace confusing PDFs, repeated uploads, and silent rejections.",
     "how1Title": "Guided KYC & Consent",
-    "how1Desc": "Choose simulated Aadhaar OTP, DigiLocker, CKYC, Bank KYC, or manual specimen upload. Clear consent explains exactly what is fetched.",
+    "how1Desc": "Verify with Aadhaar, DigiLocker, CKYC or your bank, or upload documents for officer review. Clear consent explains exactly what is accessed.",
     "how2Title": "On-Device Document Checks",
     "how2Desc": "Real Web Worker quality checks detect blur, glare, dark lighting, and cropped edges. Browser-based Tesseract.js extracts text locally.",
     "how3Title": "Fix Before Submitting",
     "how3Desc": "A rule-based cross-document engine flags name, DOB, bank holder, guardian, and allocation issues early in the applicant's language.",
     "how4Title": "Track & Recover Anywhere",
     "how4Desc": "Server-side autosave checkpoints let applicants pause, survive poor networks, and resume securely with full officer collaboration.",
-    "interactiveTitle": "Try the interactive validation preview",
-    "interactiveSubtitle": "Toggle conditions below to see how PensionSetu flags mismatches immediately without calling any external AI service.",
+    "interactiveTitle": "See how we catch mistakes early",
+    "interactiveSubtitle": "Toggle the examples below to see the kind of guidance you get before submitting.",
     "a11yTitle": "Built for every citizen, on every screen",
     "a11ySubtitle": "WCAG 2.2 AA-oriented design with native Telugu and Hindi typography, speech guidance, font scaling, high contrast, and assisted mode.",
     "securityTitle": "Privacy-first by architecture",
     "securitySubtitle": "Zero sensitive KYC data in browser caches, encrypted database fields, private document storage outside the public web root, and redacted audit trails.",
-    "metricsTitle": "Reproducible synthetic rule-engine benchmark",
-    "metricsSubtitle": "Run across 24 reproducible synthetic test cases comparing a 5-field baseline against PensionSetu's cross-document checks.",
-    "viewFullEval": "Open Full Evaluation Report",
     "faqTitle": "Frequently Asked Questions",
     "faq1Q": "Is PensionSetu an official government portal?",
-    "faq1A": "No. PensionSetu is an independent demonstration prototype developed by Qyverix Software Solutions for hackathon evaluation. It uses only fictional data and simulated provider responses.",
+    "faq1A": "No. PensionSetu is operated by Qyverix Software Solutions and is not affiliated with, endorsed by, or certified by PFRDA or any government authority.",
     "faq2Q": "Are my uploaded documents sent to an external AI service?",
     "faq2A": "No. Image quality analysis and OCR text extraction run directly in your browser using a Web Worker and locally hosted Tesseract.js assets. OCR is strictly an entry aid and never proof of authenticity.",
     "faq3Q": "What does the Application Readiness score mean?",
@@ -89,38 +83,59 @@
     "faq4A": "Yes. Navigation, forms, instructions, validation alerts, notifications, and contextual read-aloud guidance are translated across English, Telugu, and Hindi.",
     "faq5Q": "What happens if the internet drops mid-application?",
     "faq5A": "PensionSetu detects connectivity changes, holds unsaved edits temporarily in memory (never writing KYC data to browser storage), shows the last confirmed server checkpoint, and retries safely once reconnected.",
-    "ctaTitle": "Experience the 3-minute guided hackathon walkthrough",
-    "ctaDesc": "Switch seamlessly between Citizen (Telugu DOB mismatch flow), Verification Officer, and Administrator views using isolated demo sessions."
+    "ctaTitle": "Ready to start your pension account?",
+    "ctaDesc": "Create an account, complete ten guided steps in your language, and receive your PRAN once your contribution is received.",
+    "exampleBadge": "Example",
+    "youEntered": "You entered",
+    "onDocument": "On your ID document",
+    "howEyebrow": "How it works",
+    "tryIt": "Try it",
+    "exampleDob": "Birth year differs from ID document",
+    "exampleGuardian": "Minor nominee without guardian",
+    "exampleBlur": "Blurry document photo",
+    "needTitle": "What you need",
+    "needSubtitle": "Keep these ready and most applicants finish in about 15 minutes. You can save and continue later.",
+    "need1": "Aadhaar number, CKYC number or ID and address proof",
+    "need2": "Savings bank account in your name (IFSC and account number)",
+    "need3": "Nominee name, relationship and date of birth",
+    "need4": "A recent photo and your signature",
+    "need5": "Initial contribution of at least ₹500 by UPI, net banking or debit card"
   },
   "auth": {
     "loginTitle": "Welcome back to PensionSetu",
     "loginSubtitle": "Sign in to resume your application or review assigned cases.",
     "registerTitle": "Create your citizen account",
-    "registerSubtitle": "Start a new fictional demonstration pension onboarding application.",
+    "registerSubtitle": "Create your account to start your NPS application.",
     "forgotTitle": "Reset your password",
     "forgotSubtitle": "In local development, reset links are delivered to the Mailpit inbox.",
     "email": "Email address",
     "password": "Password",
-    "confirmPassword": "Confirm password",
+    "confirmPassword": "Confirm new password",
     "fullName": "Full name",
-    "mobile": "Mobile number (fictional demo)",
-    "otpTab": "Simulated Mobile OTP",
+    "mobile": "Mobile number",
+    "otpTab": "Mobile OTP",
     "passwordTab": "Email & Password",
-    "sendOtp": "Send Demo OTP",
+    "sendOtp": "Send OTP",
     "verifyOtp": "Verify OTP & Sign In",
-    "otpCode": "6-digit Demo OTP",
-    "otpSentHint": "Simulated OTP generated. For local sandbox testing, use the demo code shown by the server banner.",
-    "demoAccessTitle": "Isolated Demo Role Access",
-    "demoAccessNote": "Enabled only in this isolated demonstration environment. Each button signs into a dedicated sandbox account.",
-    "demoCitizen": "Enter as Citizen (Lakshmi)",
-    "demoOfficer": "Enter as Verification Officer",
-    "demoAdmin": "Enter as Administrator",
+    "otpCode": "6-digit OTP",
+    "otpSentHint": "We have sent a 6-digit code to your mobile. It expires in 5 minutes.",
     "forgotLink": "Forgot password?",
     "noAccount": "New here?",
     "hasAccount": "Already have an account?",
     "sessionExpired": "Your session expired. Sign in to resume from your last confirmed server checkpoint.",
     "logoutAll": "Sign out of all sessions",
-    "loginHistory": "Recent Login Activity"
+    "loginHistory": "Recent Login Activity",
+    "resetTitle": "Choose a new password",
+    "resetSubtitle": "Enter a new password for your account. The link expires 60 minutes after it was sent.",
+    "newPassword": "New password",
+    "resetSubmit": "Reset password",
+    "resetInvalidLink": "This reset link is incomplete. Request a new one from the Forgot Password page.",
+    "passwordRules": "At least 8 characters, including letters and numbers.",
+    "sendResetLink": "Send reset link",
+    "secureTitle": "Sign in safely",
+    "secureTipOtp": "We will never call or message you asking for your OTP, password or Aadhaar number.",
+    "secureTipDevice": "On a shared device, sign out when you finish. Use Settings to sign out of all devices.",
+    "secureTipStaff": "Verification officers and administrators sign in with accounts issued by your administrator."
   },
   "dashboard": {
     "welcome": "Welcome back",
@@ -144,10 +159,10 @@
     "helpCard": "Need help? Ask Setu Assistant",
     "noIssues": "All applicable checks passed — ready to review and submit.",
     "noNotifications": "You're all caught up. Status updates will appear here.",
-    "demoPran": "Demo PRAN",
     "refNumber": "Reference No.",
     "emptyTitle": "No pension application started yet",
-    "emptyDesc": "Begin your guided 10-step onboarding flow with simulated KYC and on-device document checks."
+    "emptyDesc": "Begin your guided 10-step NPS application. You can save and continue at any time.",
+    "pran": "PRAN"
   },
   "wizard": {
     "title": "Pension Onboarding Wizard",
@@ -176,38 +191,30 @@
     },
     "stepDesc": {
       "1": "Choose your preferred language, text size, contrast, and voice assistance options.",
-      "2": "Select a simulated KYC route and review consent before retrieving fictional identity details.",
+      "2": "Choose how to verify your identity and review what will be accessed.",
       "3": "Confirm your personal profile and regulatory declarations.",
       "4": "Provide your permanent and correspondence addresses.",
-      "5": "Upload or capture clearly fictional sample documents. On-device checks verify quality and extract text.",
-      "6": "Enter a demo bank account reference and verify the IFSC code and account holder name match.",
+      "5": "Upload or capture clear photos of your documents. On-device checks verify quality and read the text.",
+      "6": "Enter your savings account details. We check the IFSC and that the account holder name matches yours.",
       "7": "Add your nominee. If the nominee is under 18, guardian details are automatically required.",
-      "8": "Select Tier I (and optional Tier II), fund choice, and illustrative contribution settings.",
-      "9": "Inspect masked fields, validation results, consents, and complete your simulated e-sign.",
-      "10": "Complete the simulated contribution payment and download your PDF acknowledgement."
+      "8": "Choose your Pension Fund Manager, investment option and contribution.",
+      "9": "Review your details and flagged items, then accept the declaration.",
+      "10": "Pay your initial contribution to submit and receive your PRAN."
     },
     "kyc": {
-      "aadhaar_otp": "Aadhaar OTP (Simulated)",
-      "digilocker": "DigiLocker (Simulated)",
-      "ckyc": "CKYC Registry (Simulated)",
-      "bank_kyc": "Bank KYC (Simulated)",
-      "manual_upload": "Manual Sample Document Upload",
-      "consentTitle": "What will be accessed in this simulation",
-      "consentText": "I consent to retrieve fictional demographic details (name, date of birth, gender, masked address) strictly for this demonstration onboarding session. No real government registry is contacted.",
-      "verifyBtn": "Run Simulated Verification",
-      "confirmData": "Confirm & Pre-fill Form",
-      "simulateScenario": "Simulation Outcome",
-      "scenarios": {
-        "success": "Success (Verified)",
-        "invalid_otp": "Invalid OTP",
-        "expired": "Verification Expired",
-        "record_unavailable": "Record Unavailable"
-      }
+      "aadhaar_otp": "Aadhaar",
+      "digilocker": "DigiLocker",
+      "ckyc": "CKYC Registry",
+      "bank_kyc": "Bank KYC",
+      "manual_upload": "Upload documents",
+      "consentTitle": "Your consent",
+      "consentText": "I consent to PensionSetu verifying my identity with the selected source and retrieving my name, date of birth, gender and address solely to open my NPS account. I can withdraw this consent from Settings.",
+      "verifyBtn": "Verify identity",
+      "confirmData": "Confirm & Pre-fill Form"
     },
     "doc": {
-      "uploadBtn": "Upload Sample Image",
+      "uploadBtn": "Upload image",
       "cameraBtn": "Use Camera",
-      "useSampleBtn": "Load Fictional Specimen",
       "scanBtn": "Scan with On-Device OCR",
       "scanning": "Scanning locally with Tesseract.js...",
       "analyzing": "Checking sharpness, glare, brightness & edges...",
@@ -246,8 +253,8 @@
       "pinCode": "PIN Code",
       "sameAsPermanent": "Correspondence address is the same as permanent address",
       "bankName": "Bank Name",
-      "ifsc": "IFSC Code (Demo)",
-      "accountNumber": "Account Number (Fictional)",
+      "ifsc": "IFSC code",
+      "accountNumber": "Account number",
       "accountHolder": "Account Holder Name",
       "nomineeName": "Nominee Full Name",
       "nomineeRelationship": "Relationship",
@@ -257,23 +264,23 @@
       "guardianRelationship": "Guardian Relationship",
       "guardianDob": "Guardian Date of Birth",
       "guardianAddress": "Guardian Address",
-      "guardianMobile": "Guardian Mobile (Fictional)",
+      "guardianMobile": "Guardian mobile",
       "tierI": "Tier I Account (Primary Retirement)",
       "tierII": "Tier II Account (Optional Flexible)",
-      "fundManager": "Illustrative Pension Fund Manager",
+      "fundManager": "Pension Fund Manager",
       "investmentChoice": "Investment Choice",
       "equity": "Equity (E) %",
       "corpBond": "Corporate Debt (C) %",
       "govBond": "Government Securities (G) %",
       "altAssets": "Alternative Assets (A) %",
-      "contributionAmount": "Illustrative Initial Contribution (₹)",
+      "contributionAmount": "Initial contribution (₹)",
       "frequency": "Contribution Frequency",
-      "illustrativeNote": "All pension fund names, returns, and amounts shown are illustrative sandbox figures — not personalized investment advice."
+      "illustrativeNote": "NPS returns are market-linked and not guaranteed. PensionSetu does not provide investment advice."
     }
   },
   "validation": {
     "fixTitle": "Fix Before Submitting",
-    "fixSubtitle": "Resolve each flagged item below before submitting your demonstration application.",
+    "fixSubtitle": "Resolve each flagged item below before submitting your application.",
     "passed": "Passed",
     "warning": "Warning",
     "correction_required": "Correction Required",
@@ -293,28 +300,30 @@
     "ready_to_submit": "Ready to Submit",
     "payment_pending": "Payment Pending",
     "submitted": "Submitted",
-    "demo_registration_completed": "Demo Registration Completed",
-    "returned_for_clarification": "Returned for Clarification"
+    "returned_for_clarification": "Returned for Clarification",
+    "withdrawn": "Withdrawn",
+    "registration_completed": "Registration Completed",
+    "pran_generated_profile_pending": "PRAN ready · profile pending"
   },
   "officer": {
     "title": "Verification Officer Portal",
-    "subtitle": "Review assigned demonstration cases, compare documents side-by-side, and guide applicants with clear feedback.",
+    "subtitle": "Review assigned cases, compare documents side-by-side, and guide applicants with clear feedback.",
     "assigned": "Assigned Cases",
     "pendingReview": "Pending Review",
     "correctionRequested": "Corrections Open",
-    "approved": "Demo Verified",
+    "approved": "Verified",
     "requestCorrection": "Request Correction",
     "requestReplacement": "Request Replacement Document",
-    "approveDemo": "Approve Demo Verification",
     "returnClarification": "Return for Clarification",
     "addComment": "Add Review Comment",
     "sideBySide": "Side-by-Side Comparison",
     "checklist": "Verification Checklist",
-    "resolveFlag": "Resolve Flag"
+    "resolveFlag": "Resolve Flag",
+    "approve": "Approve verification"
   },
   "admin": {
     "title": "Administrator Portal",
-    "subtitle": "Monitor synthetic onboarding analytics, manage officers, inspect consent & audit logs, and run the validation benchmark.",
+    "subtitle": "Monitor onboarding analytics, manage officers and users, inspect consent and audit logs.",
     "totalApps": "Total Applications",
     "completedApps": "Completed",
     "pendingApps": "Pending Review",
@@ -330,9 +339,9 @@
     "evaluation": "Validation Evaluation"
   },
   "eval": {
-    "title": "Synthetic Rule-Engine Evaluation",
+    "title": "Rule-Engine Regression Benchmark",
     "subtitle": "Reproducible comparison of a 5-field baseline against PensionSetu's cross-document validation rules across 24 synthetic test cases.",
-    "disclaimer": "Important: This is a synthetic rule-engine evaluation with simulated OCR readings. It does NOT represent measured real-world OCR accuracy, production KYC performance, or regulatory approval rates.",
+    "disclaimer": "Internal quality check: runs the validation rules against a fixed synthetic test set to catch regressions. It does not measure real-world OCR accuracy or approval rates.",
     "runAgain": "Run Evaluation Again",
     "downloadReport": "Download Report (JSON/CSV)",
     "baseline": "5-Field Baseline",
@@ -347,20 +356,41 @@
     "caseDetails": "Individual Test Cases (24)",
     "limitationNote": "Known Limitation: 2 cases where an incorrect simulated OCR reading accidentally matches an incorrect form entry pass both rule engines — illustrating why human oversight remains essential."
   },
-  "demo": {
-    "title": "Interactive Demo Centre",
-    "subtitle": "Experience eight guided PensionSetu scenarios in under three minutes using isolated fictional sandbox sessions.",
-    "launchDemo": "Launch 3-Min Guided Demo",
-    "resetDemo": "Reset Demo Data",
-    "switchRole": "Quick Demo Role Switch",
-    "presenterScript": "Recommended Hackathon Walkthrough"
-  },
   "assistant": {
     "title": "Setu Assistant",
-    "subtitle": "Contextual help from our local curated knowledge base — zero personal data leaves your device.",
+    "subtitle": "Answers from checked information · never asks for your ID numbers",
     "placeholder": "Ask about KYC, DOB mismatch, minor nominee, offline mode...",
     "send": "Ask",
-    "greeting": "Namaste! I'm Setu Assistant. Ask me about steps, document quality checks, nominee guardian rules, or privacy safeguards. Please do not type real personal or financial IDs."
+    "greeting": "Namaste! I'm Setu Assistant. Ask me about steps, document quality checks, nominee guardian rules, or privacy safeguards. Please do not type real personal or financial IDs.",
+    "readAloud": "Read the answer aloud",
+    "suggest": {
+      "explainIssue": "Explain this error",
+      "whyMatters": "Why does it matter?",
+      "askOfficer": "Can an officer check it?",
+      "kycWhich": "Which verification should I choose?",
+      "noOtp": "OTP is not working",
+      "simulated": "What does Simulated mean?",
+      "docTips": "How do I take a good photo?",
+      "replaceDoc": "Can I replace a document?",
+      "privacy": "Is my data safe?",
+      "minorNominee": "My nominee is a child",
+      "nomineeShare": "How do nominee shares work?",
+      "whatNominee": "What is a nominee?",
+      "fundChoice": "Auto or Active choice?",
+      "tiers": "Tier I or Tier II?",
+      "returns": "Are returns guaranteed?",
+      "thisStep": "What should I do on this step?",
+      "saveProgress": "Is my progress saved?",
+      "readiness": "What does readiness mean?",
+      "tatkalDeadline": "What is the one-year deadline?",
+      "debitFreeze": "What is a debit freeze?",
+      "contributeContinue": "Can I keep contributing?",
+      "whatNps": "What is NPS?",
+      "npsVsEpf": "NPS or EPF?",
+      "statusMeaning": "What does my status mean?",
+      "correction": "An officer asked for a correction",
+      "documents": "What documents do I need?"
+    }
   },
   "a11y": {
     "title": "Accessibility & Display",
@@ -373,5 +403,623 @@
     "reducedMotion": "Reduce Motion",
     "assistedMode": "Assisted Onboarding Mode",
     "darkMode": "Dark Theme"
+  },
+  "security": {
+    "title": "Account security & privacy",
+    "changePassword": "Change password",
+    "currentPassword": "Current password",
+    "updatePassword": "Update password",
+    "exportTitle": "Download my data",
+    "exportBody": "Get a copy of the personal data PensionSetu holds about you (JSON).",
+    "exportButton": "Download my data",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "Permanently erases your account and in-progress applications. Completed or under-review applications must be retained and block deletion.",
+    "deleteConfirmLabel": "Type DELETE to confirm",
+    "deleteButton": "Delete my account permanently"
+  },
+  "submission": {
+    "blockersTitle": "Resolve these items before submitting",
+    "readyTitle": "All checks passed: ready to submit",
+    "goToStep": "Go to step",
+    "locked": "This application is locked while it is {{status}}. You can track its progress, but changes are not allowed.",
+    "viewTracking": "View tracking",
+    "withdraw": "Withdraw application",
+    "withdrawConfirm": "Withdraw this application? This cannot be undone, but you can start a new one later."
+  },
+  "common": {
+    "loadFailed": "We could not load this right now. Please check your internet and try again.",
+    "openingApplication": "Opening your application…",
+    "opensNewTab": "opens in a new tab",
+    "somethingWrong": "Something went wrong. Your progress is saved — please try again."
+  },
+  "a11yMenu": {
+    "button": "Text size & display",
+    "title": "Make it easier to read",
+    "textSize": "Text size",
+    "contrast": "High contrast",
+    "dark": "Dark mode",
+    "voice": "Read each screen aloud",
+    "voiceHint": "The main instruction on every screen is spoken when it opens.",
+    "reset": "Reset to default"
+  },
+  "simulated": {
+    "label": "Simulated",
+    "tooltip": "Practice version: follows the real steps but does not contact any official system.",
+    "note": {
+      "identity": "Simulated verification — no request is sent to UIDAI, CKYC, DigiLocker or your bank.",
+      "bank": "Simulated bank check — no money moves and no bank is contacted.",
+      "payment": "Simulated payment — you are not charged.",
+      "cra": "Simulated PRAN — not an official number issued by a CRA."
+    }
+  },
+  "home": {
+    "eyebrow": "National Pension System · made simple",
+    "title": "Your pension, one simple step at a time",
+    "subtitle": "Learn what NPS is, register in your language, fix mistakes before they cause delays, and track your application — on your own.",
+    "chooseHint": "Not sure where to begin? Tap “Start pension registration”. We will ask a few easy questions.",
+    "primaryCta": "Start pension registration",
+    "secondaryCta": "Continue my application",
+    "chooseTitle": "What would you like to do?",
+    "actions": {
+      "learn": {
+        "title": "What is NPS?",
+        "desc": "Simple explanation and a pension calculator"
+      },
+      "start": {
+        "title": "Start pension registration",
+        "desc": "We find the right path and list what you need"
+      },
+      "continue": {
+        "title": "Continue my application",
+        "desc": "Pick up exactly where you stopped"
+      },
+      "status": {
+        "title": "Check my application status",
+        "desc": "See each stage and what happens next"
+      },
+      "profile": {
+        "title": "Check my profile completeness",
+        "desc": "Already have a PRAN? See what is still missing"
+      },
+      "help": {
+        "title": "Get help",
+        "desc": "Ask questions, other ways to verify, FAQs"
+      }
+    },
+    "howTitle": "How it works",
+    "how": {
+      "1": {
+        "title": "Answer a few questions",
+        "desc": "We pick the shortest path for you and show the documents you need before you start."
+      },
+      "2": {
+        "title": "Fill in, check, fix",
+        "desc": "Mistakes are explained in plain words with a direct fix, while you are still on the screen."
+      },
+      "3": {
+        "title": "Submit and track",
+        "desc": "See every stage of your application. Your progress is saved on every step."
+      }
+    },
+    "trustLabel": "Why you can trust this",
+    "trust": {
+      "privacy": "Your ID numbers are masked and encrypted. They are never shown in messages.",
+      "language": "Switch between English, తెలుగు and हिन्दी at any time without losing anything.",
+      "simulated": "Verification services marked “Simulated” are practice versions for this prototype."
+    }
+  },
+  "calc": {
+    "title": "Pension calculator (illustration)",
+    "subtitle": "Move the sliders to see how saving a little every month can grow.",
+    "notGuaranteed": "This is only an illustration. NPS returns depend on the market and are NOT guaranteed.",
+    "age": "Your age today",
+    "years": "{{n}} years",
+    "monthly": "You save every month",
+    "retireAge": "Retirement age",
+    "return": "Expected yearly return",
+    "returnHint": "Past returns do not promise future returns. Try a lower number to be careful.",
+    "more": "More assumptions",
+    "fewer": "Fewer assumptions",
+    "stepUp": "Increase my saving every year by",
+    "stepUpHint": "Many people save a little more as income grows.",
+    "annuityShare": "Part used to buy a monthly pension (annuity)",
+    "annuityShareHint": "PFRDA rules decide the minimum share; check the official NPS website for the current rule.",
+    "annuityRate": "Annuity rate per year",
+    "inflation": "Price rise (inflation) per year",
+    "inflationHint": "Used to show what the pension is worth in today's money.",
+    "resultLead": "After {{years}} years, an estimated monthly pension of",
+    "perMonth": "per month",
+    "todayMoney": "About {{amount}} in today's money",
+    "invested": "You put in",
+    "corpus": "Total savings at retirement",
+    "lumpSum": "Lump sum you could take",
+    "growth": "Growth",
+    "legendYou": "Your money",
+    "legendGrowth": "Estimated growth",
+    "footnote": "Figures are rounded estimates for learning only. They are not advice or an offer. Charges, taxes and actual returns will change the result."
+  },
+  "learn": {
+    "eyebrow": "Learn",
+    "title": "What is NPS?",
+    "subtitle": "Short, plain answers. Tap a topic to open it. Rules can change — the official NPS and PFRDA websites have the final word.",
+    "jumpTo": "Jump to a topic",
+    "readyCta": "I'm ready — start registration",
+    "officialTitle": "Official sources",
+    "officialBody": "PensionSetu explains; it does not make the rules. Please confirm details on these official websites.",
+    "s": {
+      "what": {
+        "title": "What is NPS?",
+        "summary": "A government-regulated savings plan for your old age.",
+        "points": [
+          "NPS means National Pension System. It helps you save regularly for life after you stop working.",
+          "Your money is invested by professional pension funds and grows over the years.",
+          "When you retire, part of the savings can be taken as a lump sum and part gives you a monthly pension.",
+          "It is regulated by PFRDA (Pension Fund Regulatory and Development Authority).",
+          "Every member gets a PRAN — a 12-digit number that stays with you for life, even if you change job or city."
+        ]
+      },
+      "contributions": {
+        "title": "How much do I put in?",
+        "summary": "Small, regular amounts. You decide.",
+        "points": [
+          "You choose how much and how often — monthly, quarterly or yearly.",
+          "There is a small minimum amount to open the account and to keep it active each year. Check the current minimum on the official website.",
+          "You can increase, reduce or pause and restart contributions later.",
+          "Saving early, even small amounts, makes a big difference over time.",
+          "Tax benefits may be available on contributions depending on your tax regime. Ask a tax adviser for your case."
+        ]
+      },
+      "epf": {
+        "title": "NPS or EPF?",
+        "summary": "They are different. Many people have both.",
+        "points": [
+          "You do not have to choose one — salaried people often have EPF and can also open NPS."
+        ]
+      },
+      "tiers": {
+        "title": "Tier I and Tier II",
+        "summary": "Main pension account and an optional savings account.",
+        "points": [
+          "Tier I is the main pension account. Money stays invested until retirement, with only limited partial withdrawals for specific needs.",
+          "Tier II is optional. You can take money out any time, like a savings account.",
+          "You need an active Tier I account to open Tier II.",
+          "Tax benefits generally apply to Tier I, not Tier II."
+        ]
+      },
+      "funds": {
+        "title": "How is my money invested?",
+        "summary": "Choose Auto, or decide the mix yourself.",
+        "points": [
+          "Auto choice: your money is moved to safer investments automatically as you get older. Good if you are unsure.",
+          "Active choice: you decide how much goes into shares (equity), company bonds and government bonds, within limits.",
+          "You also pick a pension fund manager. You can change your fund manager and choice later.",
+          "Shares can grow more over long periods but go up and down. Government bonds are steadier."
+        ]
+      },
+      "need": {
+        "title": "What do I need to register?",
+        "summary": "Fewer documents when you verify online.",
+        "points": [
+          "You must be an Indian citizen within the allowed age range (check the current range on the official site).",
+          "Identity and address: verified online (Aadhaar OTP, DigiLocker, CKYC or your bank's KYC) or by uploading proof.",
+          "A bank account in your name — your cheque or passbook shows the IFSC.",
+          "A recent photo and your signature.",
+          "Details of a nominee — the person who receives your savings if something happens to you."
+        ]
+      },
+      "tatkal": {
+        "title": "Tatkal NPS (quick start)",
+        "summary": "PRAN fast using the KYC your bank already did. (Simulated here.)",
+        "points": [
+          "If your bank has already completed your KYC, you can get a PRAN quickly without uploading identity documents again.",
+          "After the PRAN is generated, the rest of your profile must be completed within one year.",
+          "If it is still incomplete after one year, withdrawals and exit can be frozen until you complete it.",
+          "Your contributions can continue during this time — your money stays invested.",
+          "PensionSetu shows what is missing, the deadline, and can remind you if you agree."
+        ]
+      },
+      "exit": {
+        "title": "What happens at 60?",
+        "summary": "Lump sum plus a monthly pension.",
+        "points": [
+          "At retirement, a part of your savings must be used to buy an annuity — a plan that pays you a pension every month for life.",
+          "The remaining part can be taken as a lump sum.",
+          "Leaving before retirement is possible under stricter conditions.",
+          "If something happens to you, your nominee receives the savings.",
+          "The exact percentages have changed over time. Check the current rules on the NPS Trust or PFRDA website."
+        ]
+      }
+    },
+    "epf": {
+      "who": {
+        "label": "Who can join",
+        "nps": "Any Indian citizen in the allowed age range, including self-employed",
+        "epf": "Employees of establishments covered by EPFO"
+      },
+      "contrib": {
+        "label": "Who puts in money",
+        "nps": "You (and your employer, if they offer it)",
+        "epf": "You and your employer, a fixed share of salary"
+      },
+      "returns": {
+        "label": "Returns",
+        "nps": "Market-linked, not guaranteed",
+        "epf": "Interest rate declared every year"
+      },
+      "withdraw": {
+        "label": "Taking money out",
+        "nps": "Mostly at retirement; part becomes a monthly pension",
+        "epf": "On retirement, job loss or specific needs"
+      },
+      "portable": {
+        "label": "Change of job",
+        "nps": "Same PRAN everywhere",
+        "epf": "Transfer with UAN"
+      }
+    }
+  },
+  "help": {
+    "title": "Get help",
+    "subtitle": "Ask a question, find another way to verify, or read common answers.",
+    "askTitle": "Ask Setu Assistant",
+    "askBody": "Get a simple answer in your language. It only uses checked information and never asks for your ID numbers.",
+    "askCta": "Ask a question",
+    "quick": {
+      "q1": "What documents do I need?",
+      "q2": "OTP is not coming. What can I do?",
+      "q3": "What is the Tatkal deadline?"
+    },
+    "altTitle": "Cannot use OTP or face verification?",
+    "altBody": "That is OK. You can still register using one of these ways.",
+    "alt": {
+      "digilocker": {
+        "title": "DigiLocker",
+        "body": "Share your documents from DigiLocker with your consent — no separate uploads."
+      },
+      "ckyc": {
+        "title": "CKYC number",
+        "body": "If you have done KYC with a bank or insurer, your 14-digit CKYC number can be used."
+      },
+      "bank": {
+        "title": "Your bank's KYC (Tatkal)",
+        "body": "Use the KYC your bank already completed to get a PRAN quickly."
+      },
+      "upload": {
+        "title": "Upload documents",
+        "body": "Photograph your ID and address proof. A verification officer checks them."
+      },
+      "pop": {
+        "title": "Visit a bank or post office",
+        "body": "Many bank branches and post offices offer NPS services and can help you in person."
+      },
+      "family": {
+        "title": "Help from family",
+        "body": "A family member can sit with you. Turn on “Assisted mode” so the screens are simpler."
+      }
+    },
+    "faqTitle": "Common questions",
+    "faq": {
+      "safe": {
+        "q": "Is my information safe?",
+        "a": "Your ID numbers are encrypted and shown only as the last 4 digits. We never include full ID numbers in messages, and verification officers see only what they need."
+      },
+      "cost": {
+        "q": "Does registration cost anything?",
+        "a": "You make your first contribution to your own pension account. Any charges are set by the official NPS rules. PensionSetu never asks you to pay anyone else."
+      },
+      "time": {
+        "q": "How long does it take?",
+        "a": "Usually 10–20 minutes if your documents are ready. You can stop any time — everything is saved — and continue later, even on another phone."
+      },
+      "mistake": {
+        "q": "What if I make a mistake?",
+        "a": "We check as you go. If something does not match, we explain what happened, why it matters and how to fix it. You can also replace a document without redoing other steps."
+      },
+      "lost": {
+        "q": "I closed the app. Is my work lost?",
+        "a": "No. Sign in again and tap “Continue my application”. You will be taken to the exact step where you stopped."
+      },
+      "language": {
+        "q": "Can I change the language halfway?",
+        "a": "Yes. Change it at the top of any screen. Your progress stays exactly as it was."
+      },
+      "approve": {
+        "q": "Does PensionSetu approve my KYC?",
+        "a": "No. PensionSetu checks that your application is complete and consistent. Official KYC approval is done by the authorised agencies. Anything unclear is checked by a person."
+      },
+      "returns": {
+        "q": "Will I surely get a good return?",
+        "a": "No one can promise returns. NPS money is invested in the market, so its value can go up or down. The calculator shows examples only."
+      }
+    },
+    "personTitle": "Want a person to check?",
+    "personBody": "If an item is flagged and you believe your details are correct, use “Ask an officer to check” on that item. It is not a rejection.",
+    "personCta": "Go to my application",
+    "a11yTitle": "Bigger text, read aloud",
+    "a11yBody": "Use the “Aa” button at the top to make text bigger, increase contrast, or have each screen read aloud.",
+    "fraudTitle": "Stay safe:",
+    "fraudBody": "PensionSetu will never call you to ask for an OTP, password or full Aadhaar number. Never share them with anyone."
+  },
+  "start": {
+    "progress": "Question {{n}} of {{total}}",
+    "noApplication": "You do not have an application yet. Let's start one — it takes a few easy questions.",
+    "createAccount": "Create my account to continue",
+    "haveAccount": "Already have an account?",
+    "kycAltHint": "Cannot use any of these? See other ways on the",
+    "pran": {
+      "title": "Do you already have a PRAN?",
+      "desc": "A PRAN is the 12-digit NPS account number. You get one when you have opened NPS before.",
+      "yes": "Yes, I have a PRAN",
+      "yesDesc": "Complete your profile details",
+      "no": "No, I am new to NPS",
+      "noDesc": "Open a new pension account",
+      "unsure": "Not sure?",
+      "unsureBody": "If you have never received an NPS card, letter or SMS with a 12-digit PRAN, choose “No”. If you are unsure, choose “No” — duplicates are detected and you will be guided."
+    },
+    "bank": {
+      "title": "Has your bank already done your KYC?",
+      "desc": "If yes, you can use the quick Tatkal path — no identity documents to upload.",
+      "yes": "Yes — use my bank's KYC (Tatkal)",
+      "yesDesc": "PRAN quickly; complete the rest within one year",
+      "no": "No, or I am not sure",
+      "noDesc": "Choose another way to verify",
+      "whatIs": "What does this mean?",
+      "whatIsBody": "When you opened your bank account, the bank checked your identity and address. That is called KYC. Most savings account holders already have it."
+    },
+    "kyc": {
+      "title": "How would you like to verify your identity?",
+      "desc": "Pick the one that is easiest for you. Online options need fewer documents."
+    },
+    "existing": {
+      "title": "Tell us about your PRAN",
+      "desc": "We will show what is still missing in your profile and the deadline to complete it.",
+      "pranLabel": "Your 12-digit PRAN",
+      "pranHint": "Found on your PRAN card, welcome letter or SMS. It is stored encrypted and shown only as the last 4 digits.",
+      "dateLabel": "When was the PRAN generated?",
+      "dateHint": "An approximate date is fine — it is used to work out your deadline.",
+      "why": "Profiles must be completed within one year of the PRAN being generated. Otherwise withdrawals and exit can be frozen until it is done.",
+      "cta": "Check my profile"
+    },
+    "plan": {
+      "title": "Here is your plan",
+      "desc": "Keep these ready. You can stop at any time — everything is saved.",
+      "journeyLabel": "Your path",
+      "docsTitle": "Keep these ready",
+      "fewerDocs": "Because you verify online, you do not need to upload identity or address proof.",
+      "nextTitle": "What happens next",
+      "cta": "Start now"
+    },
+    "journey": {
+      "regular": "Regular NPS registration",
+      "tatkal": "Tatkal NPS (bank KYC)",
+      "existing_pran": "Complete my existing PRAN profile"
+    },
+    "journeyDesc": {
+      "regular": "Verify, fill in your details, check, then make your first contribution to get your PRAN.",
+      "tatkal": "Get a PRAN quickly using your bank's KYC, then complete the rest of your profile within one year.",
+      "existing_pran": "Fill in the details still missing from your NPS profile."
+    },
+    "time": {
+      "regular": "About 15–20 minutes",
+      "tatkal": "About 5 minutes now, the rest later",
+      "existing_pran": "About 10 minutes"
+    },
+    "steps": {
+      "regular": [
+        "Verify your identity",
+        "Fill in your details — we check them as you type",
+        "Add your bank account and nominee",
+        "Review, fix anything flagged, and pay your first contribution"
+      ],
+      "tatkal": [
+        "Fetch your KYC from your bank (with your consent)",
+        "Confirm your name and date of birth",
+        "Verify your bank account and pay your first contribution",
+        "Get your PRAN, then complete your profile within one year"
+      ],
+      "existing_pran": [
+        "See which profile items are missing",
+        "Fix each one directly",
+        "Submit your completed profile"
+      ]
+    },
+    "kycOpt": {
+      "aadhaar_otp": {
+        "title": "Aadhaar OTP",
+        "desc": "An OTP is sent to the mobile linked to your Aadhaar"
+      },
+      "digilocker": {
+        "title": "DigiLocker",
+        "desc": "Share documents from your DigiLocker with consent"
+      },
+      "ckyc": {
+        "title": "CKYC number",
+        "desc": "Use KYC already done with a bank or insurer"
+      },
+      "manual_upload": {
+        "title": "Upload my documents",
+        "desc": "No OTP needed — an officer checks your documents"
+      }
+    },
+    "doc": {
+      "identity_proof": "Identity proof (Aadhaar, passport, voter ID or driving licence)",
+      "address_proof": "Address proof",
+      "photo": "A recent photo of yourself",
+      "signature": "Your signature on white paper",
+      "bank_proof": "Cancelled cheque or bank passbook",
+      "nominee": "Name and date of birth of your nominee"
+    }
+  },
+  "tatkal": {
+    "eyebrow": "Tatkal NPS · quick start",
+    "progressLabel": "Tatkal steps",
+    "switch": "Use a different path",
+    "whatNext": "After your PRAN is generated, you complete the rest of your profile within one year.",
+    "kyc": {
+      "short": "Bank KYC",
+      "title": "Fetch your KYC from your bank",
+      "desc": "With your permission we use the KYC your bank already has, so you do not upload identity documents.",
+      "cifLabel": "Bank customer ID (CIF)",
+      "cifHint": "Printed on your passbook or shown in your bank app. It is not your account number or password.",
+      "consent": "I allow PensionSetu to fetch my KYC details from my bank for NPS registration.",
+      "cta": "Fetch my bank KYC"
+    },
+    "details": {
+      "short": "Details",
+      "title": "Confirm your details",
+      "desc": "Check that these match your bank records exactly.",
+      "prefilled": "Filled in from your bank KYC where available. Please check each one.",
+      "cta": "These are correct"
+    },
+    "gender": {
+      "Female": "Female",
+      "Male": "Male",
+      "Other": "Other"
+    },
+    "bank": {
+      "short": "Bank",
+      "title": "Your bank account",
+      "desc": "Contributions come from this account. It must be in your name.",
+      "account": "Account number",
+      "holder": "Name on the account",
+      "ifscHint": "11 characters, printed on your cheque book or passbook.",
+      "ifscNotFound": "We could not find this IFSC. Please check it.",
+      "failed": "We could not verify this account. Check the details and try again.",
+      "cta": "Verify my account"
+    },
+    "pay": {
+      "short": "Pay",
+      "title": "First contribution",
+      "desc": "Your first contribution opens the account and generates your PRAN.",
+      "amount": "Amount (minimum ₹{{min}})",
+      "min": "The minimum is ₹{{min}}.",
+      "method": "Pay using",
+      "netbanking": "Net banking",
+      "card": "Debit card",
+      "oneYear": "Remember: after the PRAN is generated, complete the rest of your profile within one year, or withdrawals and exit can be frozen. Contributions can continue.",
+      "declaration": "I confirm my details are correct and I understand the one-year profile completion rule.",
+      "cta": "Pay ₹{{amount}} and get my PRAN"
+    },
+    "done": {
+      "title": "Your PRAN is ready",
+      "show": "Show full number",
+      "hide": "Hide number",
+      "deadlineTitle": "Complete your profile by {{date}}",
+      "deadlineBody": "Some profile details are still needed. If they are not completed within one year, withdrawals and exit from your account can be frozen until you complete them.",
+      "contributions": "You can keep contributing during this time — your money stays invested.",
+      "next": "See what is left to complete"
+    }
+  },
+  "profileCheck": {
+    "title": "Profile completeness",
+    "summary": "{{done}} of {{total}} items complete",
+    "journey": {
+      "regular": "Regular registration",
+      "tatkal": "Tatkal NPS",
+      "existing_pran": "Existing PRAN"
+    },
+    "deadline": "deadline {{date}}",
+    "state": {
+      "not_applicable": "",
+      "on_track": "{{days}} days left to complete your profile",
+      "due_soon": "Only {{days}} days left — please complete your profile soon",
+      "overdue": "The deadline passed {{days}} days ago. Withdrawals and exit may be frozen until you complete your profile.",
+      "completed": "Profile complete"
+    },
+    "whyTitle": "Why does this matter?",
+    "why": {
+      "window": "Profiles must be completed within {{days}} days of the PRAN being generated.",
+      "freeze": "If incomplete after that, withdrawals and exit can be frozen (a “debit freeze”) until the profile is completed.",
+      "contribute": "Your contributions can continue at any time, and your money stays invested."
+    },
+    "itemsTitle": "What is left",
+    "itemDone": "Done",
+    "fixNow": "Fix now",
+    "item": {
+      "identity": "Identity verified",
+      "personal": "Personal details",
+      "address": "Address",
+      "photo_signature": "Photo and signature",
+      "bank": "Bank account verified",
+      "nominee": "Nominee",
+      "tax_declaration": "Tax residency declaration",
+      "scheme_choice": "Investment choice"
+    },
+    "itemHint": {
+      "identity": "Verify with Aadhaar OTP, DigiLocker, CKYC, bank KYC or documents",
+      "personal": "Name, date of birth, gender, marital status, occupation",
+      "address": "Permanent address with PIN code",
+      "photo_signature": "Upload a clear photo and your signature",
+      "bank": "Verify the account your contributions come from",
+      "nominee": "Add a nominee; shares must total 100%",
+      "tax_declaration": "Confirm your tax residency",
+      "scheme_choice": "Pick a fund manager and Auto or Active choice"
+    },
+    "openIssues": "{{count}} item(s) need your attention.",
+    "reviewIssues": "Review them",
+    "submit": "Submit my completed profile",
+    "continueWith": "Next: {{item}}",
+    "notApproval": "“Complete” here means your details are ready. It is not official KYC approval — that is done by the authorised agencies.",
+    "remindersTitle": "Remind me before the deadline",
+    "remindersBody": "We send a short message (without your PRAN) at a few points before the deadline. You can turn this off any time.",
+    "npsCentralTitle": "Opened NPS somewhere else?",
+    "npsCentralBody": "You can also update your profile through the official NPS CRA website or the bank/post office where you opened NPS. PensionSetu helps you see what is missing.",
+    "doneTitle": "Your profile is complete",
+    "doneBody": "Completed on {{date}}. No further action is needed for your profile.",
+    "viewTimeline": "View my timeline",
+    "open": "Open profile completeness",
+    "wizardHint": "Your PRAN is ready. Finish the remaining profile items from the checklist.",
+    "dashTitle": "Your PRAN is ready — a few profile items are left",
+    "dashBody": "Complete them within one year of PRAN generation to avoid a freeze on withdrawals."
+  },
+  "issue": {
+    "sectionLabel": "Things to check on this screen",
+    "what": "What happened",
+    "why": "Why it matters",
+    "how": "How to fix",
+    "fixNow": "Fix it now",
+    "explain": "Explain this",
+    "askOfficer": "Ask an officer to check",
+    "askOfficerHint": "Your application will go to a verification officer, who will check this item and tell you if anything needs to change.",
+    "notRejection": "This is not a rejection. A person will look at it.",
+    "otherSteps": "{{count}} item(s) on other steps need attention.",
+    "confirm": {
+      "MATCH_NAME_DOC": "Yes, both are my name",
+      "MATCH_ADDRESS_DOC": "Yes, this is my address",
+      "MATCH_BANK_HOLDER": "Yes, this account is mine"
+    },
+    "whyText": {
+      "cross_document": "Official KYC checks compare your form with your ID and records. A mismatch can get the application returned.",
+      "format": "This value is not in the expected format, so it cannot be checked or used.",
+      "bank": "Contributions and pension payments go to this account, so it must be correct and in your name.",
+      "nominee": "Your savings go to your nominee if something happens to you. Minors need a guardian to receive it.",
+      "documents": "Without the required documents the application cannot be verified.",
+      "ocr": "We could not read the document clearly, so a person may need to check it.",
+      "consent": "We need your permission before we can process or verify your details.",
+      "duplicate": "Only one NPS registration is allowed per person.",
+      "pension": "The investment choice must be valid before the account can be opened.",
+      "default": "Fixing this now avoids delays later."
+    }
+  },
+  "adminX": {
+    "journeys": "Applications by path",
+    "avgToSubmit": "Average time to submit: {{hours}} h",
+    "pendingVerifications": "Pending verifications",
+    "profileTracking": "PRAN profiles pending",
+    "pv": {
+      "identity_documents_pending": "Identity by documents",
+      "documents_need_rescan": "Documents to re-scan",
+      "human_review_flags": "Items for officer review",
+      "awaiting_officer": "Awaiting an officer",
+      "bank_unverified": "Bank accounts not verified"
+    },
+    "pt": {
+      "pending": "Profile pending",
+      "dueSoon": "Due within 90 days",
+      "overdue": "Overdue"
+    },
+    "idleDrafts": "Drafts idle for 7+ days",
+    "idleStep": "Step {{step}}: {{count}}",
+    "none": "None"
   }
 }
