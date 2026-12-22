@@ -73,3 +73,21 @@ Real applicants must not be onboarded until every item below is done.
 5. **Legal.** Have `PENSIONSETU_DISCLAIMER`, the consent text and the declaration wording reviewed by counsel (DPDP Act 2023, Aadhaar Act, PFRDA regulations).
 6. **Old sandbox data.** On databases created by earlier versions, run `php artisan pensionsetu:purge-demo-data` (dry run), then add `--force`.
 7. **Health.** `GET /api/public/health` must report `status: ok` with no `warnings`.
+
+## Server voice (read-aloud)
+
+English and Hindi read-aloud use the Qyverix server voice: Kokoro-82M in the `ai-model`
+stack, reached through the Qyverix AI API (`POST {PENSIONSETU_VOICE_URL}/voice/speech`).
+Nothing goes to a third party. Telugu, offline use and any failure fall back to the
+device's own voices.
+
+1. The AI API must point at Kokoro: `QYVERIX_TTS_ENDPOINT_URL=http://tts:8880` in
+   `~/apps/ai-model/.env` (then redeploy ai-model).
+2. Create an API key in the Qyverix AI console with the `conversation:read` scope and put it
+   in `~/apps/pensionsetu/.env` as `PENSIONSETU_VOICE_KEY=qv_...` (never in git).
+3. Apply with the panel's `docker compose ... up -d` for pensionsetu.
+   `curl https://pensionsetu.qyverix.in/api/voice` then shows `"available": true`.
+
+Spoken sentences are cached in the web container (`storage/framework/cache/voice`), keyed
+by language, voice, speed and text. Only on-screen instructions are sent, never what a
+citizen typed. The text is not logged.

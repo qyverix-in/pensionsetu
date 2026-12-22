@@ -1137,6 +1137,12 @@
     "on": "चालू",
     "off": "बंद",
     "selected": "चुना गया",
-    "notSelected": "नहीं चुना"
+    "notSelected": "नहीं चुना",
+    "server": "PensionSetu आवाज़",
+    "serverGroup": "PensionSetu आवाज़ (स्वाभाविक, हमारे सर्वर से)",
+    "deviceGroup": "इस डिवाइस की आवाज़ें",
+    "female": "महिला",
+    "male": "पुरुष",
+    "serverNotThisLanguage": "PensionSetu आवाज़ अभी {{lang}} नहीं बोलती, इसलिए इस डिवाइस की आवाज़ पढ़ती है।"
   }
 }

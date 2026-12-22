@@ -1137,6 +1137,12 @@
     "on": "ఆన్",
     "off": "ఆఫ్",
     "selected": "ఎంచుకున్నారు",
-    "notSelected": "ఎంచుకోలేదు"
+    "notSelected": "ఎంచుకోలేదు",
+    "server": "PensionSetu గొంతు",
+    "serverGroup": "PensionSetu గొంతు (సహజమైనది, మా సర్వర్ నుండి)",
+    "deviceGroup": "ఈ పరికరంలోని గొంతులు",
+    "female": "స్త్రీ",
+    "male": "పురుషుడు",
+    "serverNotThisLanguage": "PensionSetu గొంతు ఇంకా {{lang}} మాట్లాడదు, అందుకే ఈ పరికరంలోని గొంతు చదువుతుంది."
   }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\JourneyController;
 use App\Http\Controllers\Api\OfficerController;
 use App\Http\Controllers\Api\PublicController;
+use App\Http\Controllers\Api\VoiceController;
 use Illuminate\Support\Facades\Route;
 
 // Public health, configuration & IFSC lookup
@@ -15,6 +16,12 @@ Route::prefix('public')->group(function () {
     Route::get('health', [PublicController::class, 'health']);
     Route::get('ifsc', [PublicController::class, 'ifscDirectory']);
     Route::get('ifsc/{code}', [PublicController::class, 'ifscLookup']);
+});
+
+// Read-aloud in the server voice (on-screen instructions only; no sign-in needed)
+Route::prefix('voice')->group(function () {
+    Route::get('/', [VoiceController::class, 'status']);
+    Route::post('speech', [VoiceController::class, 'speech'])->middleware('throttle:150,1');
 });
 
 // Rate-limited authentication routes

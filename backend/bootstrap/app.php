@@ -16,6 +16,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->statefulApi();
+        // Speech has no side effects and is read before anyone signs in.
+        $middleware->validateCsrfTokens(except: ['api/voice/speech']);
         $middleware->append(SecurityHeadersMiddleware::class);
         $middleware->alias([
             'role' => RoleMiddleware::class,

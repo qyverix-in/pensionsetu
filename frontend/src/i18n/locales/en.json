@@ -1137,6 +1137,12 @@
     "on": "on",
     "off": "off",
     "selected": "selected",
-    "notSelected": "not selected"
+    "notSelected": "not selected",
+    "server": "PensionSetu voice",
+    "serverGroup": "PensionSetu voice (natural, from our server)",
+    "deviceGroup": "Voices on this device",
+    "female": "female",
+    "male": "male",
+    "serverNotThisLanguage": "The PensionSetu voice does not speak {{lang}} yet, so a voice on this device reads instead."
   }
 }

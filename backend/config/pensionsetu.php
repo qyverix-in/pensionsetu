@@ -87,6 +87,17 @@ return [
         'draft_reminder_max_idle_days' => 14,
     ],
 
+    // Read-aloud in a natural voice made on the Qyverix server (Qyverix AI API -> Kokoro).
+    // English and Hindi; Telugu always uses the device voice. Off until a key is set.
+    'voice' => [
+        'enabled' => filter_var(env('PENSIONSETU_VOICE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
+        'url' => env('PENSIONSETU_VOICE_URL', 'https://omnifrontier.qyverix.in/api/v1'),
+        'key' => env('PENSIONSETU_VOICE_KEY'),
+        'timeout' => (int) env('PENSIONSETU_VOICE_TIMEOUT', 20),
+        'max_chars' => 400,
+        'cache_days' => 30,
+    ],
+
     'ollama' => [
         'enabled' => filter_var(env('OLLAMA_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
         'base_url' => env('OLLAMA_BASE_URL', 'http://127.0.0.1:11434'),
