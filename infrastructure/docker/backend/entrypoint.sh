@@ -22,7 +22,14 @@ fi
 # Only the primary web container migrates/seeds; worker & scheduler containers skip it.
 if [ "${CONTAINER_ROLE:-app}" = "app" ]; then
   # --isolated takes a cache lock, so scaled-out web replicas never migrate concurrently.
-  php artisan migrate --force --isolated --no-interaction
+  # On a brand-new database the lock table (cache_locks) is itself created by the
+  # migrations, so the first boot runs them once without the lock.
+  HAS_LOCKS=$(php artisan tinker --execute='echo Schema::hasTable("cache_locks") ? "HAS_LOCK_TABLE" : "NO_LOCK_TABLE";' 2>/dev/null || true)
+  if echo "$HAS_LOCKS" | grep -q HAS_LOCK_TABLE; then
+    php artisan migrate --force --isolated --no-interaction
+  else
+    php artisan migrate --force --no-interaction
+  fi
 
   # Reference data (roles, settings, evaluation dataset) is required in every environment.
   php artisan db:seed --class='Database\Seeders\BaselineSeeder' --force --no-interaction
