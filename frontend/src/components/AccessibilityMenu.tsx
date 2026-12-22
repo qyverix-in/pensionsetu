@@ -11,7 +11,7 @@ const SIZES = [
 ];
 
 /** Always-available display & voice settings: text size, contrast, dark mode, voice guidance. */
-export function AccessibilityMenu({ className }: { className?: string }) {
+export function AccessibilityMenu({ className, placement = 'down' }: { className?: string; placement?: 'up' | 'down' }) {
   const { t } = useTranslation();
   const { settings, update, reset } = useAccessibility();
   const [open, setOpen] = useState(false);
@@ -59,17 +59,19 @@ export function AccessibilityMenu({ className }: { className?: string }) {
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={() => setOpen((o) => !o)}
-        className="inline-flex h-10 min-w-10 items-center justify-center gap-1 rounded-xl border border-border bg-white px-2.5 text-sm font-extrabold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
+        title={t('a11yMenu.button')}
+        aria-label={t('a11yMenu.button')}
+        className="inline-flex h-11 min-w-11 shrink-0 items-center justify-center gap-1 rounded-xl border border-border bg-white px-2.5 text-base font-extrabold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
       >
         <Type className="h-4 w-4" aria-hidden="true" />
-        <span className="sr-only sm:not-sr-only">{t('a11yMenu.button')}</span>
+        <span aria-hidden="true">Aa</span>
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label={t('a11yMenu.title')}
-          className="absolute right-0 top-12 z-50 w-[min(92vw,320px)] space-y-3 rounded-2xl border border-border bg-card p-4 shadow-elevated"
+          className={cn('absolute right-0 z-50', placement === 'up' ? 'bottom-12' : 'top-12', ' w-[min(92vw,320px)] space-y-3 rounded-2xl border border-border bg-card p-4 shadow-elevated')}
         >
           <div className="flex items-center justify-between">
             <p className="text-base font-extrabold text-teal-deep dark:text-white">{t('a11yMenu.title')}</p>

@@ -114,7 +114,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="p-4 border-t border-border space-y-3">
             <div className="flex items-center gap-2">
               <LanguageSwitcher className="flex-1 justify-between" />
-              <AccessibilityMenu />
+              <AccessibilityMenu placement="up" />
             </div>
             {user && (
               <div className="rounded-xl bg-ivory p-3 border border-border dark:bg-[#0B2D2E]">
@@ -211,7 +211,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </div>
           )}
 
-          <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10 min-w-0">
+          <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-40 lg:pb-28 min-w-0">
             {children}
           </main>
         </div>

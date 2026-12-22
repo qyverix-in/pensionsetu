@@ -416,6 +416,11 @@ export function OnboardingWizardPage() {
   // Real-time checks: quietly save a moment after typing stops on data-entry steps, so
   // mismatches (e.g. birth year vs ID) are explained while the citizen is still on the field.
   const autosaveSnapshotRef = useRef<string | null>(null);
+  // Only autosave what the citizen actually typed or chose: never silently persist form defaults.
+  const userEditedRef = useRef(false);
+  useEffect(() => {
+    userEditedRef.current = false;
+  }, [step]);
   useEffect(() => {
     if (!app || isLocked || ![3, 4, 6, 7].includes(step)) return;
     const snapshot = JSON.stringify({ step, profile, permAddr, corrAddr, sameAddr, bank, nominee, guardian });
@@ -423,7 +428,7 @@ export function OnboardingWizardPage() {
       autosaveSnapshotRef.current = snapshot;
       return;
     }
-    if (autosaveSnapshotRef.current === snapshot) return;
+    if (autosaveSnapshotRef.current === snapshot || !userEditedRef.current) return;
     const timer = window.setTimeout(() => {
       autosaveSnapshotRef.current = snapshot;
       void saveStep(step, false, true);
@@ -611,7 +616,15 @@ export function OnboardingWizardPage() {
 
   return (
     <AppShell>
-      <div className="space-y-5">
+      <div
+        className="space-y-5"
+        onInputCapture={() => {
+          userEditedRef.current = true;
+        }}
+        onChangeCapture={() => {
+          userEditedRef.current = true;
+        }}
+      >
         {/* Top Header */}
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>

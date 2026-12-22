@@ -1,11 +1,11 @@
-# Deployment Guide (Local Docker & Ubuntu / Qyverix Cloud)
+# Deployment Guide (Local Docker & Qyverix Panel)
 
 ## 1. Local Full-Stack Deployment
 
 ```bash
 cp .env.example .env
 # Edit passwords, then create the first admin (see below)
-docker compose up --build
+docker compose -f docker-compose.dev.yml up --build
 ```
 
 Access:
@@ -13,23 +13,37 @@ Access:
 - Mailpit inbox: `http://localhost:8025`
 - MariaDB host port: `127.0.0.1:3307`
 
-## 2. Ubuntu Server Production Deployment (`pensionsetu.qyverix.in`)
+## 2. Production on the Qyverix hosting panel (`pensionsetu.qyverix.in`)
 
-`docker-compose.prod.yml` is designed for an existing Ubuntu server running Docker, Caddy, and MariaDB **without overwriting existing server configs**.
+Production is deployed by the Qyverix panel, not by hand. **Every push to `main` is a live deploy**: the GitHub webhook makes the panel fetch `main`, build `compose.yaml` and switch traffic once the new container is healthy.
 
-1. Copy `.env.example` to `.env`, set:
-   - `APP_ENV=production`
-   - `APP_DEBUG=false`
-   - `PENSIONSETU_ADMIN_EMAIL` / `PENSIONSETU_ADMIN_PASSWORD` for the first administrator (remove after first boot)
-   - Strong `APP_KEY` (`openssl rand -base64 32` prefixed with `base64:`), `DB_HOST`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`
-   - `EXTERNAL_PROXY_NETWORK=<existing_caddy_network>`
-2. Run:
+How the panel runs the site:
+- It uses `compose.yaml` (the dev stack lives in `docker-compose.dev.yml` so the panel never picks it up).
+- The public service must be called `web`. It is one FrankenPHP image that serves the built SPA and the Laravel API on container port 8000. `worker` (queue) and `scheduler` use the same image with a different `CONTAINER_ROLE`.
+- The panel adds `compose.override.yaml`, publishing `web` on `127.0.0.1:9600-9605`, health-checks it, then writes the host Caddy vhost (`/etc/caddy/sites/pensionsetu.qyverix.in.caddy`) with TLS. Do not edit host Caddy or that vhost by hand.
+- Containers use `network_mode: bridge`, reaching host MariaDB and the mail relay at `172.17.0.1`.
+- On boot the `web` container runs migrations (locked once `cache_locks` exists), seeds reference data and caches config.
+
+### One-time setup (already done for pensionsetu.qyverix.in)
+
+1. **Database.** Create `app_pensionsetu` with user `app_pensionsetu` granted on `localhost` and `172.17.%` (the panel's DB tool does this). Logins from the host's own LAN address are rejected by design; containers connect as `app_pensionsetu@172.17.%`.
+2. **Site environment.** Copy `.env.production.example` to `~/apps/pensionsetu/.env` on the server, `chmod 600`, fill in `DB_PASSWORD` and generate `APP_KEY` there:
    ```bash
-   ./infrastructure/scripts/setup-ubuntu.sh prod
+   echo "APP_KEY=base64:$(openssl rand -base64 32)"
    ```
-   (Add `--profile bundled-db` only if you want Compose to run a dedicated MariaDB container.)
-3. **Merge** the site block from `infrastructure/Caddyfile.prod` into your existing server Caddyfile (do NOT replace the entire file), then reload Caddy cleanly: `caddy reload --config /etc/caddy/Caddyfile`.
-4. Optional manual GitHub Actions deploy workflow: `.github/workflows/deploy.yml` runs ONLY on manual `workflow_dispatch` with confirmation string `DEPLOY` and secrets `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH`, `DEPLOY_SSH_KEY`.
+   Never commit this file. If a `.env` ever appears at the repository root, the panel copies it over the site file on deploy.
+3. **First administrator.**
+   ```bash
+   docker exec -it qyx-pensionsetu-web-1 php artisan pensionsetu:create-admin you@example.org --name="Your Name"
+   ```
+
+### Checking a deploy
+
+```bash
+tail -n 40 ~/apps/pensionsetu/deploy.log        # look for "==== SUCCESS" after the latest "==== deploy"
+docker ps --filter name=qyx-pensionsetu          # web, worker, scheduler should be healthy
+docker logs --tail 50 qyx-pensionsetu-web-1
+```
 
 ## 3. Go-Live Checklist
 

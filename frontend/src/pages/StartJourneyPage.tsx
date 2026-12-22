@@ -273,7 +273,25 @@ export function StartJourneyPage() {
           </div>
         )}
 
-        {screen === 'existing' && (
+        {screen === 'existing' && !user && (
+          <div className="space-y-3">
+            <div className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+              {t('start.existing.why')}
+            </div>
+            <p className="text-base">{t('start.existing.signInFirst')}</p>
+            <Button type="button" variant="primary" size="lg" className="h-14 w-full text-lg" onClick={() => void begin()}>
+              {t('start.createAccount')}
+            </Button>
+            <p className="text-center text-sm">
+              {t('start.haveAccount')}{' '}
+              <Link to={`/login?next=${encodeURIComponent('/start?journey=existing_pran')}`} className="font-bold text-teal-primary hover:underline dark:text-mint">
+                {t('nav.login')}
+              </Link>
+            </p>
+          </div>
+        )}
+
+        {screen === 'existing' && user && (
           <form
             className="space-y-4"
             onSubmit={(e) => {

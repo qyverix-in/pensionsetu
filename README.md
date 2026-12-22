@@ -25,7 +25,7 @@
 ```bash
 cp .env.example .env
 # Edit .env values; set PENSIONSETU_ADMIN_EMAIL / PENSIONSETU_ADMIN_PASSWORD for the first admin
-docker compose up --build
+docker compose -f docker-compose.dev.yml up --build
 ```
 
 - Application (via Caddy): `http://localhost:8080`
@@ -65,7 +65,8 @@ Frontend: `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:8000`).
 
 - `/frontend` — React 19, TypeScript (strict), Vite, Tailwind CSS, i18next, Recharts, PWA, local Tesseract.js OCR & Web Worker
 - `/backend` — Laravel 12 REST API, Sanctum, DomPDF, Eloquent ORM, Policies, Mock Providers, Validation & Evaluation Engines
-- `/infrastructure` — Dockerfiles, Caddy configs (`Caddyfile.local`, `Caddyfile.prod`), setup scripts, MariaDB init SQL
+- `/infrastructure` — Dockerfiles (`docker/web` is the production image), local Caddy config, MariaDB init SQL
+- `compose.yaml` — production stack for the Qyverix panel (push to `main` deploys); `docker-compose.dev.yml` — local stack
 - `/docs` — Architecture, ER Diagram, Workflow, API Reference, Security/Privacy, Deployment, Troubleshooting, Evaluation Methodology
 - `/tests/e2e` — Playwright end-to-end verification tests
 
@@ -76,6 +77,6 @@ Frontend: `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:8000`).
 - [Application Workflow](docs/WORKFLOW.md)
 - [API Reference](docs/API.md)
 - [Security & Privacy](docs/SECURITY_PRIVACY.md)
-- [Deployment Guide (Ubuntu / Qyverix Cloud)](docs/DEPLOYMENT.md)
+- [Deployment Guide (Qyverix panel)](docs/DEPLOYMENT.md)
 - [Evaluation Methodology & Results](docs/EVALUATION_METHODOLOGY.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

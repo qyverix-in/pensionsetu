@@ -359,9 +359,9 @@
   "assistant": {
     "title": "Setu Assistant",
     "subtitle": "Answers from checked information · never asks for your ID numbers",
-    "placeholder": "Ask about KYC, DOB mismatch, minor nominee, offline mode...",
+    "placeholder": "Ask about NPS, documents, deadlines, errors…",
     "send": "Ask",
-    "greeting": "Namaste! I'm Setu Assistant. Ask me about steps, document quality checks, nominee guardian rules, or privacy safeguards. Please do not type real personal or financial IDs.",
+    "greeting": "Namaste! I'm Setu Assistant. Ask me about NPS, what documents you need, Tatkal deadlines, verification options or any error on your screen. Please don't type your ID numbers here.",
     "readAloud": "Read the answer aloud",
     "suggest": {
       "explainIssue": "Explain this error",
@@ -778,7 +778,8 @@
       "dateLabel": "When was the PRAN generated?",
       "dateHint": "An approximate date is fine — it is used to work out your deadline.",
       "why": "Profiles must be completed within one year of the PRAN being generated. Otherwise withdrawals and exit can be frozen until it is done.",
-      "cta": "Check my profile"
+      "cta": "Check my profile",
+      "signInFirst": "To keep your PRAN private, we ask you to sign in first. You will come straight back here."
     },
     "plan": {
       "title": "Here is your plan",
