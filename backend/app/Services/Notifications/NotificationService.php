@@ -2,6 +2,7 @@
 
 namespace App\Services\Notifications;
 
+use App\Jobs\SendStatusSms;
 use App\Models\AppNotification;
 use App\Models\Application;
 use App\Models\User;
@@ -33,7 +34,8 @@ class NotificationService
 
     /**
      * Create an in-app notification and, where the user has a deliverable address,
-     * queue an e-mail copy. Mail failures never break the calling workflow.
+     * queue an e-mail copy. Notices that need the citizen to act also get a short SMS
+     * (see StatusSms) unless they switched SMS updates off. Mail failures never break the calling workflow.
      *
      * @param  array{0:string,1:string,2:string}  $titles  en, te, hi
      * @param  array{0:string,1:string,2:string}  $bodies  en, te, hi
@@ -67,6 +69,14 @@ class NotificationService
                 } catch (\Throwable $e) {
                     Log::warning('Notification e-mail could not be queued', ['notification_id' => $notification->id, 'error' => $e->getMessage()]);
                 }
+            }
+        }
+
+        if (config('pensionsetu.notifications.sms_enabled', true) && StatusSms::supports($type)) {
+            try {
+                SendStatusSms::dispatch($notification->id)->afterCommit();
+            } catch (\Throwable $e) {
+                Log::warning('Status SMS could not be queued', ['notification_id' => $notification->id, 'error' => $e->getMessage()]);
             }
         }
 

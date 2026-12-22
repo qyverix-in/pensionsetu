@@ -342,13 +342,19 @@ class AuthController extends Controller
         $data = $request->validate([
             'preferred_language' => ['nullable', 'in:en,te,hi'],
             'accessibility_settings' => ['nullable', 'array'],
+            'sms_updates' => ['nullable', 'boolean'],
         ]);
 
         $user = $request->user();
+        $before = $user->sms_updates;
         $user->update(array_filter([
             'preferred_language' => $data['preferred_language'] ?? $user->preferred_language,
             'accessibility_settings' => $data['accessibility_settings'] ?? $user->accessibility_settings,
+            'sms_updates' => array_key_exists('sms_updates', $data) && $data['sms_updates'] !== null ? (bool) $data['sms_updates'] : null,
         ], fn ($v) => $v !== null));
+        if ($user->sms_updates !== $before) {
+            AuditLogger::log($user->sms_updates ? 'sms_updates_enabled' : 'sms_updates_disabled', $user, 'user', $user->id, [], $request);
+        }
 
         return response()->json(['user' => $user->load('role')->toSafeArray()]);
     }

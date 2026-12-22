@@ -32,10 +32,23 @@ How the panel runs the site:
    echo "APP_KEY=base64:$(openssl rand -base64 32)"
    ```
    Never commit this file. If a `.env` ever appears at the repository root, the panel copies it over the site file on deploy.
-3. **First administrator.**
+3. **First administrator.** Either with a password:
    ```bash
    docker exec -it qyx-pensionsetu-web-1 php artisan pensionsetu:create-admin you@example.org --name="Your Name"
    ```
+   or, once SMS works, sign-in by code only (no password exists until one is set through "Forgot password"):
+   ```bash
+   docker exec qyx-pensionsetu-web-1 php artisan pensionsetu:create-admin you@example.org --name="Your Name" --mobile=9XXXXXXXXX --code-only
+   ```
+4. **Officers.** In the Admin Portal → Users & Roles → *Add staff member*: name, work e-mail, their own mobile, role. They get one SMS and sign in with "Sign-in code". Someone who already has an account is promoted with the role selector in the list instead.
+
+### SMS
+
+Sign-in codes, status updates and reminders all go through the Qyverix SMS Gateway (`PENSIONSETU_SMS_DRIVER=qyverix`, `SMS_GATEWAY_KEY` in the site `.env` only). Gateway priority: sign-in codes 1, staff welcome 3, status updates 5, reminders 8.
+
+- **Status updates** (`StatusSms`): officer asks for a change, officer has a question, officer approved, PRAN ready, registration complete, profile reminder, unfinished form. Fixed texts in the citizen's language with only the site address: never the officer's comment, a name, PRAN or reference number. Citizens can switch them off in Settings; `PENSIONSETU_SMS_NOTIFICATIONS=false` turns them off for everyone. Sign-in codes are unaffected.
+- **Unfinished forms** (`pensionsetu:draft-reminders`, daily 10:30): one reminder after 3 idle days and one after 7, restarting if the citizen comes back; forms idle over 14 days are left alone. Dry run: `php artisan pensionsetu:draft-reminders --dry-run`.
+- English texts fit one SMS; Telugu and Hindi use two parts each. The gateway's daily limit for the product applies to all of these together.
 
 ### Checking a deploy
 
@@ -54,7 +67,7 @@ Real applicants must not be onboarded until every item below is done.
    - `BankVerificationProviderInterface`: penny-drop or account-validation API.
    - `PaymentGatewayInterface`: payment aggregator with server-side verification and webhooks.
    - `CraProviderInterface`: Central Recordkeeping Agency subscriber registration (PRAN issuance), normally through a PFRDA-registered Point of Presence.
-2. **SMS and email.** Set `PENSIONSETU_SMS_DRIVER` to a DLT-registered SMS provider (the `log` driver does not deliver OTPs) and configure `MAIL_*`.
+2. **SMS and email.** `PENSIONSETU_SMS_DRIVER=qyverix` with a live gateway key (see *SMS* above; the `log` driver delivers nothing). For citizen volume, move the gateway to a DLT-registered sender. Configure `MAIL_*`.
 3. **IFSC directory.** Import the RBI/NPCI bank-branch master: `php artisan pensionsetu:import-ifsc /path/ifsc.csv`, the admin upload (`POST /api/admin/ifsc/import`), or mount the file and set `PENSIONSETU_IFSC_CSV`. Refresh it monthly.
 4. **Fund managers.** Check `config/pensionsetu.php` → `fund_managers` against PFRDA's current list of registered Pension Fund Managers.
 5. **Legal.** Have `PENSIONSETU_DISCLAIMER`, the consent text and the declaration wording reviewed by counsel (DPDP Act 2023, Aadhaar Act, PFRDA regulations).

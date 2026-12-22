@@ -172,7 +172,7 @@ class OfficerController extends Controller
                     'step_number' => $data['step_number'] ?? ($data['action'] === 'request_replacement' ? 5 : 3),
                     'reason_code' => strtoupper($data['action']),
                     'message' => $data['comment'] ?: ($data['action'] === 'request_replacement'
-                        ? 'Please upload a clearer fictional sample document.'
+                        ? 'Please upload a clearer photo of the document.'
                         : 'Please review and correct the highlighted field.'),
                     'status' => 'open',
                 ]);

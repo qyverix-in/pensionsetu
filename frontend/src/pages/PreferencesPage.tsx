@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useMutation } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
-import { LogOut, History, Accessibility, Shield } from 'lucide-react';
+import { LogOut, History, Accessibility, Shield, MessageSquare } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { Button, Card, CardHeader, CardTitle, CardContent, ToggleSwitch, Label } from '@/components/ui/primitives';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
@@ -11,12 +11,12 @@ import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/lib/api';
 import { formatDateTime } from '@/lib/utils';
-import type { AppLang } from '@/types';
+import type { AppLang, User } from '@/types';
 
 export function PreferencesPage() {
   const { t, i18n } = useTranslation();
   const { settings, update } = useAccessibility();
-  const { user, logoutAll } = useAuth();
+  const { user, logoutAll, setUser } = useAuth();
   const navigate = useNavigate();
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
@@ -33,8 +33,21 @@ export function PreferencesPage() {
         accessibility_settings: settings,
       }),
     onSuccess: () => {
-      setSavedNotice('Account preferences saved to server.');
+      setSavedNotice(t('settingsPage.saved'));
       setTimeout(() => setSavedNotice(null), 2500);
+    },
+  });
+
+  const saveSms = useMutation({
+    mutationFn: (next: boolean) => api.patch<{ user: User }>('/auth/preferences', { sms_updates: next }),
+    onSuccess: (res) => {
+      setUser(res.user);
+      setSavedNotice(res.user.sms_updates ? t('smsUpdates.onSaved') : t('smsUpdates.offSaved'));
+      setTimeout(() => setSavedNotice(null), 3000);
+    },
+    onError: () => {
+      setSavedNotice(t('smsUpdates.failed'));
+      setTimeout(() => setSavedNotice(null), 3000);
     },
   });
 
@@ -51,7 +64,7 @@ export function PreferencesPage() {
             {t('nav.settings')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Manage language, accessibility, password, privacy, session security, and login history.
+            {t('settingsPage.subtitle')}
           </p>
         </div>
 
@@ -118,16 +131,45 @@ export function PreferencesPage() {
           </CardContent>
         </Card>
 
+        {user?.role === 'citizen' && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="h-5 w-5 text-teal-primary dark:text-mint" aria-hidden="true" />
+                {t('smsUpdates.title')}
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-border px-4 py-3">
+                <div>
+                  <p className="text-sm font-semibold">{t('smsUpdates.label')}</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {user.has_mobile ? t('smsUpdates.hint', { mobile: user.mobile_masked }) : t('smsUpdates.noMobile')}
+                  </p>
+                </div>
+                <ToggleSwitch
+                  label={t('smsUpdates.label')}
+                  checked={user.sms_updates !== false}
+                  onChange={(next) => saveSms.mutate(next)}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground">{t('smsUpdates.privacy')}</p>
+            </CardContent>
+          </Card>
+        )}
+
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Shield className="h-5 w-5 text-teal-primary dark:text-mint" aria-hidden="true" />
-              Session Security
+              {t('settingsPage.sessionTitle')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground">
-              Signed in as <strong>{user?.email}</strong> ({user?.role}). Sessions expire automatically after inactivity.
+              {t('settingsPage.signedInAs')}{' '}
+              <strong>{user?.email?.endsWith('@no-email.invalid') ? user?.mobile_masked : user?.email}</strong>.{' '}
+              {t('settingsPage.sessionExpiry')}
             </p>
             <Button variant="danger" size="sm" onClick={handleLogoutAll}>
               <LogOut className="h-4 w-4" aria-hidden="true" />

@@ -17,6 +17,7 @@ import {
 } from 'recharts';
 import { Download, FileText, FlaskConical, Users, ShieldCheck, ScrollText, Settings, BarChart3 } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
+import { AddStaffCard } from '@/components/AddStaffCard';
 import { Button, Card, CardHeader, CardTitle, CardContent, Badge, SelectInput, Skeleton, Input, Label } from '@/components/ui/primitives';
 import { api, ApiError } from '@/lib/api';
 import { formatDateTime, safeDownloadBlob, statusColorClass, cn } from '@/lib/utils';
@@ -60,7 +61,7 @@ export function AdminPortalPage() {
     queryFn: () => api.get('/admin/analytics'),
   });
 
-  type AdminUser = { id: number; name: string; email: string; role: string; is_active: boolean; last_login_at: string | null };
+  type AdminUser = { id: number; name: string; email: string; mobile_masked: string | null; role: string; is_active: boolean; last_login_at: string | null };
   type PageMeta = { current_page: number; last_page: number; total: number };
 
   const { data: usersData } = useQuery<{ users: AdminUser[]; meta?: PageMeta }>({
@@ -131,7 +132,7 @@ export function AdminPortalPage() {
 
   const downloadCsv = async () => {
     const blob = await api.download('/admin/export/csv');
-    safeDownloadBlob(blob, 'pensionsetu-synthetic-applications.csv');
+    safeDownloadBlob(blob, 'pensionsetu-applications.csv');
   };
   const downloadPdf = async () => {
     const blob = await api.download('/admin/export/pdf');
@@ -390,6 +391,8 @@ export function AdminPortalPage() {
         )}
 
         {tab === 'users' && (
+          <div className="space-y-4">
+          <AddStaffCard onAdded={setNotice} />
           <Card>
             <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
               <CardTitle className="text-base">{t('admin.users')}</CardTitle>
@@ -398,7 +401,7 @@ export function AdminPortalPage() {
                 <Input
                   id="user-search"
                   className="h-8 text-xs w-56"
-                  placeholder="Search name or email"
+                  placeholder="Search name, e-mail or mobile"
                   value={userSearch}
                   onChange={(e) => { setUserSearch(e.target.value); setUserPage(1); }}
                 />
@@ -411,6 +414,7 @@ export function AdminPortalPage() {
                   <tr className="border-b border-border text-muted-foreground">
                     <th className="py-2 pr-3">Name</th>
                     <th className="py-2 pr-3">Email</th>
+                    <th className="py-2 pr-3">Mobile</th>
                     <th className="py-2 pr-3">Last login</th>
                     <th className="py-2 pr-3">Role</th>
                     <th className="py-2">Status</th>
@@ -420,7 +424,8 @@ export function AdminPortalPage() {
                   {(usersData?.users ?? []).map((u) => (
                     <tr key={u.id} className="border-b border-border/50 last:border-0">
                       <td className="py-2.5 pr-3 font-bold">{u.name}</td>
-                      <td className="py-2.5 pr-3 font-mono">{u.email}</td>
+                      <td className="py-2.5 pr-3 font-mono">{u.email.endsWith('@no-email.invalid') ? '—' : u.email}</td>
+                      <td className="py-2.5 pr-3 font-mono">{u.mobile_masked ?? '—'}</td>
                       <td className="py-2.5 pr-3 text-muted-foreground">{u.last_login_at ? new Date(u.last_login_at).toLocaleString() : '—'}</td>
                       <td className="py-2.5 pr-3">
                         <SelectInput
@@ -458,6 +463,7 @@ export function AdminPortalPage() {
               )}
             </CardContent>
           </Card>
+          </div>
         )}
 
         {tab === 'consents' && (

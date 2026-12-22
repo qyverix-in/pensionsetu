@@ -67,6 +67,7 @@ x-app-env: &app-env
   PENSIONSETU_SMS_DRIVER: ${PENSIONSETU_SMS_DRIVER:-log}
   SMS_GATEWAY_URL: ${SMS_GATEWAY_URL:-https://sms.qyverix.in/api/v1}
   SMS_GATEWAY_KEY: ${SMS_GATEWAY_KEY:-}
+  PENSIONSETU_SMS_NOTIFICATIONS: ${PENSIONSETU_SMS_NOTIFICATIONS:-true}
   PENSIONSETU_EMAIL_NOTIFICATIONS: ${PENSIONSETU_EMAIL_NOTIFICATIONS:-true}
   PENSIONSETU_OTP_AUTO_REGISTER: ${PENSIONSETU_OTP_AUTO_REGISTER:-true}
   PENSIONSETU_DISCLAIMER: ${PENSIONSETU_DISCLAIMER:-PensionSetu is an independent assistance service by Qyverix Software Solutions. It is not affiliated with, endorsed by, or certified by PFRDA or any government authority. Verification services shown as simulated are for demonstration only.}

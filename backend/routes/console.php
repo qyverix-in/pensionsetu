@@ -26,8 +26,22 @@ Artisan::command('pensionsetu:health', function () {
     }
 })->purpose('Check database connectivity for container health checks.');
 
-Artisan::command('pensionsetu:create-admin {email} {--name=Administrator} {--password=}', function (string $email) {
-    $password = $this->option('password') ?: $this->secret('Password (min 12 chars, letters + numbers + symbols)');
+Artisan::command('pensionsetu:create-admin {email} {--name=Administrator} {--password=} {--mobile= : 10-digit mobile; the admin can then sign in with an SMS code} {--code-only : No password: sign in only with SMS codes until one is set by e-mail reset}', function (string $email) {
+    $mobile = $this->option('mobile');
+    if ($mobile !== null && !preg_match('/^[6-9]\d{9}$/', $mobile)) {
+        $this->error('Mobile must be a 10-digit Indian mobile number.');
+        return 1;
+    }
+    if ($this->option('code-only')) {
+        if (!$mobile) {
+            $this->error('--code-only needs --mobile, otherwise nobody could sign in.');
+            return 1;
+        }
+        // Long random password that is never shown: sign-in is by SMS code (or a password reset by e-mail).
+        $password = \Illuminate\Support\Str::password(32);
+    } else {
+        $password = $this->option('password') ?: $this->secret('Password (min 12 chars, letters + numbers + symbols)');
+    }
 
     $v = Validator::make(
         ['email' => $email, 'password' => $password, 'name' => $this->option('name')],
@@ -50,10 +64,26 @@ Artisan::command('pensionsetu:create-admin {email} {--name=Administrator} {--pas
         return 1;
     }
 
+    $mobileFields = [];
+    if ($mobile) {
+        $hash = \App\Services\Security\PiiMasker::hashIdentifier($mobile);
+        $taken = User::withTrashed()->where('mobile_hash', $hash)->where('email', '!=', strtolower($email))->first();
+        if ($taken) {
+            $this->error('That mobile number already belongs to another account (' . $taken->email . '). Use that e-mail, or another number.');
+            return 1;
+        }
+        $mobileFields = [
+            'mobile_hash' => $hash,
+            'mobile_encrypted' => $mobile,
+            'mobile_masked' => \App\Services\Security\PiiMasker::maskMobile($mobile),
+        ];
+    }
+
     $user = User::withTrashed()->where('email', strtolower($email))->first();
     if ($user) {
         $user->restore();
-        $user->forceFill(['role_id' => $role->id, 'password' => Hash::make($password), 'is_active' => true])->save();
+        $user->forceFill(['role_id' => $role->id, 'password' => Hash::make($password), 'is_active' => true] + $mobileFields)->save();
+        $user->tokens()->delete();
         $this->info("Existing user {$email} promoted to administrator.");
     } else {
         $user = User::create([
@@ -64,11 +94,14 @@ Artisan::command('pensionsetu:create-admin {email} {--name=Administrator} {--pas
             'is_demo' => false,
             'is_active' => true,
             'email_verified_at' => now(),
-        ]);
+        ] + $mobileFields);
         $this->info("Administrator {$email} created.");
     }
 
-    AuditLogger::log('admin_bootstrapped_cli', null, 'user', $user->id, []);
+    AuditLogger::log('admin_bootstrapped_cli', null, 'user', $user->id, ['mobile' => (bool) $mobile, 'code_only' => (bool) $this->option('code-only')]);
+    if ($mobile) {
+        $this->info('Sign in at ' . rtrim((string) config('pensionsetu.frontend_url'), '/') . '/login with a sign-in code sent to ' . \App\Services\Security\PiiMasker::maskMobile($mobile) . '.');
+    }
     return 0;
 })->purpose('Create (or promote) a production administrator account.');
 
@@ -225,7 +258,63 @@ Artisan::command('pensionsetu:profile-reminders {--dry-run}', function () {
     return 0;
 })->purpose('Send consent-based reminders to complete NPS profiles before the one-year deadline.');
 
+Artisan::command('pensionsetu:draft-reminders {--dry-run}', function () {
+    // Nudges for citizens who started the form and stopped. One reminder after each
+    // configured number of idle days (3, then 7); the count resets when they come back.
+    // Forms idle for longer than the cut-off are left alone. The SMS copy follows the
+    // citizen's "SMS updates" setting (see StatusSms); the in-app notice is always created.
+    $days = config('pensionsetu.notifications.draft_reminder_days', [3, 7]);
+    $maxIdle = (int) config('pensionsetu.notifications.draft_reminder_max_idle_days', 14);
+    $sent = 0;
+
+    Application::with('user')
+        ->whereIn('status', [ApplicationStatus::DRAFT, ApplicationStatus::CORRECTION_REQUIRED, ApplicationStatus::RETURNED_FOR_CLARIFICATION])
+        ->where('is_demo', false)
+        ->where('updated_at', '>', now()->subDays($maxIdle + 1))
+        ->chunkById(200, function ($apps) use ($days, $maxIdle, &$sent) {
+            foreach ($apps as $app) {
+                if (!$app->user || !$app->user->is_active || $app->user->roleSlug() !== 'citizen') {
+                    continue;
+                }
+                $activity = $app->last_saved_at ?? $app->created_at;
+                $count = (int) $app->draft_reminders_sent;
+                // They came back after the last reminder: start counting again.
+                if ($count > 0 && $app->last_reminder_at && $app->last_reminder_at->lt($activity)) {
+                    $count = 0;
+                }
+                $idle = (int) floor($activity->diffInDays(now()));
+                $next = $days[$count] ?? null;
+                $spaced = !$app->last_reminder_at || $app->last_reminder_at->lt($activity) || $app->last_reminder_at->lte(now()->subDays(3));
+                if ($next === null || $idle < $next || $idle > $maxIdle || !$spaced) {
+                    if ($count !== (int) $app->draft_reminders_sent && !$this->option('dry-run')) {
+                        Application::whereKey($app->id)->update(['draft_reminders_sent' => $count]);
+                    }
+                    continue;
+                }
+                if ($this->option('dry-run')) {
+                    $this->line("Would remind {$app->reference_number}: idle {$idle} days (reminder " . ($count + 1) . ')');
+                    continue;
+                }
+                \App\Services\Notifications\NotificationService::notifyCitizen(
+                    $app, 'draft_reminder',
+                    'Your NPS form is waiting', 'మీ NPS ఫారం మీ కోసం వేచి ఉంది', 'आपका NPS फ़ॉर्म आपका इंतज़ार कर रहा है',
+                    'Your answers are saved. Continue where you left off; it takes only a few more minutes.',
+                    'మీ సమాధానాలు సేవ్ అయ్యాయి. ఆపిన చోట నుంచి కొనసాగించండి; మరికొన్ని నిమిషాలే పడుతుంది.',
+                    'आपके उत्तर सेव हैं। जहाँ छोड़ा था वहीं से जारी रखें; बस कुछ मिनट और लगेंगे।',
+                    "/onboarding/{$app->uuid}"
+                );
+                // A direct update keeps updated_at / last_saved_at as the citizen left them.
+                Application::whereKey($app->id)->update(['draft_reminders_sent' => $count + 1, 'last_reminder_at' => now()]);
+                $sent++;
+            }
+        });
+
+    $this->info("Unfinished-form reminders sent: {$sent}");
+    return 0;
+})->purpose('Remind citizens who left their NPS form unfinished (after 3 and 7 idle days).');
+
 Schedule::command('pensionsetu:profile-reminders')->dailyAt('10:00')->withoutOverlapping()->onOneServer();
+Schedule::command('pensionsetu:draft-reminders')->dailyAt('10:30')->withoutOverlapping()->onOneServer();
 Schedule::command('pensionsetu:prune')->dailyAt('02:30')->withoutOverlapping()->onOneServer();
 Schedule::command('sanctum:prune-expired --hours=24')->daily();
 Schedule::command('auth:clear-resets')->everyFifteenMinutes();

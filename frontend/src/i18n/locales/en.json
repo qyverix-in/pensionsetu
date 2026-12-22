@@ -1067,5 +1067,22 @@
     "iosBefore": "In Safari, tap",
     "iosAfter": "then “Add to Home Screen”.",
     "share": "Share"
+  },
+  "smsUpdates": {
+    "title": "Text messages",
+    "label": "Send me SMS updates",
+    "hint": "Short messages to {{mobile}} when an officer needs something from you, when your PRAN is ready, and a reminder if your form is left unfinished.",
+    "noMobile": "Add a mobile number to your account to get SMS updates. You will still see every update here and by e-mail.",
+    "privacy": "The SMS never contains your name, PRAN or documents, only a short note and the PensionSetu address. Sign-in codes are always sent, whatever you choose here.",
+    "onSaved": "SMS updates are on.",
+    "offSaved": "SMS updates are off. You will still see updates in the app.",
+    "failed": "Could not save. Check your internet connection and try again."
+  },
+  "settingsPage": {
+    "subtitle": "Language, text size, SMS updates, password, privacy and sign-in history.",
+    "saved": "Your preferences are saved.",
+    "sessionTitle": "Signed-in devices",
+    "signedInAs": "Signed in as",
+    "sessionExpiry": "You are signed out automatically after a period of inactivity."
   }
 }

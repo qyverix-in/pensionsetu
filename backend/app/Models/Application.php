@@ -18,7 +18,7 @@ class Application extends Model
         'current_step', 'completed_steps', 'readiness_score', 'readiness_breakdown',
         'is_demo', 'demo_scenario', 'assisted_mode', 'pran', 'idempotency_key',
         'version', 'esign_completed', 'esign_at', 'last_saved_at', 'submitted_at', 'completed_at',
-        'pran_generated_at', 'profile_completed_at', 'reminder_consent', 'last_reminder_at',
+        'pran_generated_at', 'profile_completed_at', 'reminder_consent', 'last_reminder_at', 'draft_reminders_sent',
     ];
 
     protected function casts(): array

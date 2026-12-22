@@ -60,6 +60,8 @@ export interface User {
   accessibility_settings: Partial<AccessibilitySettings>;
   last_login_at: string | null;
   is_active?: boolean;
+  sms_updates?: boolean;
+  has_mobile?: boolean;
 }
 
 export interface ValidationResultItem {

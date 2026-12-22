@@ -79,6 +79,12 @@ return [
 
     'notifications' => [
         'email_enabled' => filter_var(env('PENSIONSETU_EMAIL_NOTIFICATIONS', true), FILTER_VALIDATE_BOOLEAN),
+        // Short SMS for status changes and reminders (fixed texts, no personal data).
+        'sms_enabled' => filter_var(env('PENSIONSETU_SMS_NOTIFICATIONS', true), FILTER_VALIDATE_BOOLEAN),
+        // Nudges for forms left unfinished: days of inactivity for each reminder.
+        'draft_reminder_days' => [3, 7],
+        // Forms untouched for longer than this get no reminders (avoids surprising old drafts).
+        'draft_reminder_max_idle_days' => 14,
     ],
 
     'ollama' => [

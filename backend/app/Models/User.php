@@ -17,7 +17,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'uuid', 'name', 'email', 'mobile_hash', 'mobile_encrypted', 'mobile_masked',
-        'password', 'role_id', 'preferred_language', 'accessibility_settings',
+        'password', 'role_id', 'preferred_language', 'accessibility_settings', 'sms_updates',
         'is_demo', 'is_active', 'email_verified_at', 'mobile_verified_at', 'last_login_at',
     ];
 
@@ -36,6 +36,7 @@ class User extends Authenticatable
             'accessibility_settings' => 'array',
             'is_demo' => 'boolean',
             'is_active' => 'boolean',
+            'sms_updates' => 'boolean',
         ];
     }
 
@@ -99,6 +100,8 @@ class User extends Authenticatable
             'role' => $this->roleSlug(),
             'preferred_language' => $this->preferred_language,
             'accessibility_settings' => $this->accessibility_settings ?? [],
+            'sms_updates' => $this->sms_updates !== false,
+            'has_mobile' => !empty($this->mobile_masked),
             'is_active' => (bool) $this->is_active,
             'last_login_at' => $this->last_login_at?->toIso8601String(),
         ];

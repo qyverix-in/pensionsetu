@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Contracts\Providers\SmsGatewayInterface;
 use App\Http\Controllers\Controller;
 use App\Models\Application;
 use App\Models\AuditLog;
@@ -16,11 +17,14 @@ use App\Models\ValidationResult;
 use App\Services\Banking\IfscImporter;
 use App\Services\Evaluation\EvaluationEngine;
 use App\Services\Security\AuditLogger;
+use App\Services\Security\PiiMasker;
 use App\Support\ApplicationStatus;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
@@ -161,7 +165,14 @@ class AdminController extends Controller
         $query = User::with('role')->orderBy('id');
         if (!empty($data['search'])) {
             $term = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $data['search']) . '%';
-            $query->where(fn ($q) => $q->where('name', 'like', $term)->orWhere('email', 'like', $term));
+            $digits = preg_replace('/\D/', '', $data['search']);
+            $query->where(function ($q) use ($term, $digits) {
+                $q->where('name', 'like', $term)->orWhere('email', 'like', $term);
+                // Mobiles are stored encrypted: an exact 10-digit number is matched by its hash.
+                if (strlen($digits) === 10) {
+                    $q->orWhere('mobile_hash', PiiMasker::hashIdentifier($digits));
+                }
+            });
         }
         if (!empty($data['role'])) {
             $query->whereHas('role', fn ($q) => $q->where('slug', $data['role']));
@@ -182,6 +193,73 @@ class AdminController extends Controller
             ],
             'roles' => Role::all(['id', 'slug', 'name']),
         ]);
+    }
+
+    /**
+     * Add a verification officer or another administrator. The account has no usable
+     * password: staff sign in with an SMS sign-in code sent to their own mobile (and can
+     * set a password later through "Forgot password" by e-mail). They get one SMS saying
+     * they were added; nothing personal is in it.
+     */
+    public function createStaff(Request $request, SmsGatewayInterface $sms): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'email' => ['required', 'email', 'max:150'],
+            'mobile' => ['required', 'regex:/^[6-9]\d{9}$/'],
+            'role' => ['required', 'in:officer,admin'],
+        ], [
+            'mobile.regex' => 'Enter a 10-digit Indian mobile number.',
+        ]);
+
+        $email = strtolower(trim($data['email']));
+        $hash = PiiMasker::hashIdentifier($data['mobile']);
+        $existing = User::withTrashed()->with('role')
+            ->where(fn ($q) => $q->where('email', $email)->orWhere('mobile_hash', $hash))
+            ->first();
+        if ($existing) {
+            $field = $existing->email === $email ? 'email' : 'mobile';
+            return response()->json([
+                'message' => $existing->trashed()
+                    ? 'This ' . ($field === 'email' ? 'e-mail' : 'mobile number') . ' belonged to an account that was deleted. Use a different one.'
+                    : 'This ' . ($field === 'email' ? 'e-mail' : 'mobile number') . ' already has a PensionSetu account. Find it in the list below and change its role instead.',
+                'errors' => [$field => ['Already registered.']],
+                'existing_user_id' => $existing->trashed() ? null : $existing->id,
+            ], 422);
+        }
+
+        $role = Role::where('slug', $data['role'])->firstOrFail();
+        $user = User::create([
+            'name' => trim($data['name']),
+            'email' => $email,
+            'mobile_hash' => $hash,
+            'mobile_encrypted' => $data['mobile'],
+            'mobile_masked' => PiiMasker::maskMobile($data['mobile']),
+            'password' => Hash::make(Str::password(32)),
+            'role_id' => $role->id,
+            'preferred_language' => 'en',
+            'is_demo' => false,
+            'is_active' => true,
+            'sms_updates' => false,
+        ]);
+
+        $what = $data['role'] === 'admin' ? 'an administrator' : 'a verification officer';
+        $site = rtrim((string) config('pensionsetu.frontend_url'), '/');
+        $smsSent = $sms->send(
+            $data['mobile'],
+            "PensionSetu: you have been added as {$what}. Sign in at {$site}/login with a sign-in code sent to this number.",
+            ['template' => 'staff_welcome', 'priority' => 3, 'idempotency_key' => 'pensionsetu-staff-welcome-' . $user->id],
+        );
+
+        AuditLogger::log('staff_created', $request->user(), 'user', $user->id, [
+            'role' => $data['role'],
+            'welcome_sms' => $smsSent,
+        ], $request);
+
+        return response()->json([
+            'user' => $user->load('role')->toSafeArray(),
+            'welcome_sms_sent' => $smsSent,
+        ], 201);
     }
 
     public function updateUserRole(Request $request, int $id): JsonResponse

@@ -90,6 +90,7 @@ Route::middleware(['auth:sanctum', 'active', 'throttle:120,1'])->group(function 
     Route::prefix('admin')->middleware('role:admin')->group(function () {
         Route::get('analytics', [AdminController::class, 'analytics']);
         Route::get('users', [AdminController::class, 'users']);
+        Route::post('staff', [AdminController::class, 'createStaff'])->middleware('throttle:20,1');
         Route::patch('users/{id}/role', [AdminController::class, 'updateUserRole'])->whereNumber('id');
         Route::patch('users/{id}/status', [AdminController::class, 'updateUserStatus'])->whereNumber('id');
         Route::post('applications/{uuid}/assign', [AdminController::class, 'assignOfficer']);
