@@ -65,8 +65,8 @@ COPY infrastructure/docker/backend/entrypoint.sh /usr/local/bin/entrypoint.sh
 RUN chmod +x /usr/local/bin/entrypoint.sh \
     && addgroup -g 1000 appgroup \
     && adduser -D -u 1000 -G appgroup appuser \
-    && mkdir -p /tmp/caddy-data /tmp/caddy-config \
-    && chown -R appuser:appgroup storage bootstrap/cache /tmp/caddy-data /tmp/caddy-config
+    && mkdir -p /tmp/caddy-data /tmp/caddy-config /run/pensionsetu-voice \
+    && chown -R appuser:appgroup storage bootstrap/cache /tmp/caddy-data /tmp/caddy-config /run/pensionsetu-voice
 
 ENV XDG_DATA_HOME=/tmp/caddy-data \
     XDG_CONFIG_HOME=/tmp/caddy-config \

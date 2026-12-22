@@ -6,18 +6,22 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Read-aloud in a natural voice made on the Qyverix server (Kokoro-82M behind the Qyverix AI
- * API), so English and Hindi sound the same on every phone. Nothing goes to a third party.
+ * Read-aloud in natural voices made on the Qyverix server, so it sounds the same on every
+ * phone. Nothing goes to a third party:
+ *  - English and Hindi: Kokoro-82M behind the Qyverix AI API (an API key in the site .env);
+ *  - Telugu: Piper with two CC-BY-4.0 voices in the `voice-te` container of this stack,
+ *    found through the address file it writes into a volume only `web` mounts.
  *
  * Only on-screen instructions are sent here, never what a citizen typed. The text is not
  * logged. Answers are cached on disk by a hash of (language, voice, speed, text): the same
  * screens are read again and again, and a cached sentence costs the shared server nothing.
- * Telugu is not offered: the server model has no Telugu voice, and the device voice is used.
+ * A language whose voice is down is simply not offered; the browser then uses the device voice.
  */
 class VoiceController extends Controller
 {
@@ -33,8 +37,13 @@ class VoiceController extends Controller
             ['id' => 'hf_alpha', 'name' => 'Alpha', 'gender' => 'female'],
             ['id' => 'hm_omega', 'name' => 'Omega', 'gender' => 'male'],
         ],
+        'te' => [
+            ['id' => 'padmavathi', 'name' => 'Padmavathi', 'gender' => 'female'],
+            ['id' => 'venkatesh', 'name' => 'Venkatesh', 'gender' => 'male'],
+        ],
     ];
 
+    /** English and Hindi through the Qyverix AI API. */
     public static function enabled(): bool
     {
         return (bool) config('pensionsetu.voice.enabled')
@@ -42,24 +51,63 @@ class VoiceController extends Controller
             && filled(config('pensionsetu.voice.key'));
     }
 
+    /**
+     * The Telugu voice's address and token, if its container is up. The file is rewritten
+     * every time that container starts; a quick health check (remembered for 30 seconds)
+     * keeps a stale file from being trusted.
+     *
+     * @return array{url: string, token: string}|null
+     */
+    public static function teluguEndpoint(): ?array
+    {
+        if (! config('pensionsetu.voice.enabled')) {
+            return null;
+        }
+        $file = (string) config('pensionsetu.voice.te_endpoint_file');
+        if ($file === '' || ! is_readable($file)) {
+            return null;
+        }
+        $data = json_decode((string) @file_get_contents($file), true);
+        if (! is_array($data) || ! is_string($data['url'] ?? null) || ! is_string($data['token'] ?? null)
+            || ! preg_match('#^http://[0-9.]+:\d+$#', $data['url'])) {
+            return null;
+        }
+        $healthy = Cache::remember('voice-te-health:'.md5($data['url']), 30, function () use ($data) {
+            try {
+                return Http::timeout(2)->connectTimeout(1)->get($data['url'].'/health')->successful() ? 1 : 0;
+            } catch (\Throwable) {
+                return 0;
+            }
+        });
+
+        return $healthy ? ['url' => $data['url'], 'token' => $data['token']] : null;
+    }
+
+    /** @return list<string> */
+    public static function languages(): array
+    {
+        $langs = self::enabled() ? ['en', 'hi'] : [];
+        if (self::teluguEndpoint() !== null) {
+            $langs[] = 'te';
+        }
+
+        return $langs;
+    }
+
     public function status(): JsonResponse
     {
-        $on = self::enabled();
+        $langs = self::languages();
 
         return response()->json([
-            'available' => $on,
-            'languages' => $on ? array_keys(self::VOICES) : [],
-            'voices' => $on ? self::VOICES : (object) [],
+            'available' => $langs !== [],
+            'languages' => $langs,
+            'voices' => $langs ? array_intersect_key(self::VOICES, array_flip($langs)) : (object) [],
             'max_chars' => (int) config('pensionsetu.voice.max_chars', 400),
-        ])->header('Cache-Control', 'public, max-age=300');
+        ])->header('Cache-Control', 'no-store');
     }
 
     public function speech(Request $request): Response|JsonResponse
     {
-        if (! self::enabled()) {
-            return response()->json(['message' => 'Server voice is not available.'], 503);
-        }
-
         $max = (int) config('pensionsetu.voice.max_chars', 400);
         $data = $request->validate([
             'text' => ['required', 'string', 'max:'.$max],
@@ -71,6 +119,10 @@ class VoiceController extends Controller
         $text = trim(preg_replace('/\s+/u', ' ', $data['text']) ?? '');
         if ($text === '') {
             return response()->json(['message' => 'Nothing to read.'], 422);
+        }
+        $telugu = $data['lang'] === 'te' ? self::teluguEndpoint() : null;
+        if ($data['lang'] === 'te' ? $telugu === null : ! self::enabled()) {
+            return response()->json(['message' => 'Server voice is not available.'], 503);
         }
 
         $ids = array_column(self::VOICES[$data['lang']], 'id');
@@ -89,24 +141,25 @@ class VoiceController extends Controller
         }
 
         try {
-            $upstream = Http::withToken((string) config('pensionsetu.voice.key'))
-                ->timeout((int) config('pensionsetu.voice.timeout', 20))
-                ->connectTimeout(4)
-                ->accept('audio/mpeg')
-                ->post(rtrim((string) config('pensionsetu.voice.url'), '/').'/voice/speech', [
-                    'text' => $text,
-                    'voice' => $voice,
-                    'speed' => $speed,
-                ]);
+            $payload = ['text' => $text, 'voice' => $voice, 'speed' => $speed];
+            $upstream = $telugu !== null
+                ? Http::withHeaders(['X-Voice-Token' => $telugu['token']])
+                    ->timeout(20)->connectTimeout(2)->accept('audio/mpeg')
+                    ->post($telugu['url'].'/speech', $payload)
+                : Http::withToken((string) config('pensionsetu.voice.key'))
+                    ->timeout((int) config('pensionsetu.voice.timeout', 20))
+                    ->connectTimeout(4)
+                    ->accept('audio/mpeg')
+                    ->post(rtrim((string) config('pensionsetu.voice.url'), '/').'/voice/speech', $payload);
         } catch (\Throwable $e) {
-            Log::warning('voice.unreachable', ['error' => mb_substr($e->getMessage(), 0, 160)]);
+            Log::warning('voice.unreachable', ['lang' => $data['lang'], 'error' => mb_substr($e->getMessage(), 0, 160)]);
 
             return response()->json(['message' => 'Server voice did not answer.'], 503);
         }
 
         $body = $upstream->body();
         if (! $upstream->successful() || $body === '' || ! str_contains((string) $upstream->header('Content-Type'), 'audio')) {
-            Log::warning('voice.failed', ['status' => $upstream->status()]);
+            Log::warning('voice.failed', ['lang' => $data['lang'], 'status' => $upstream->status()]);
 
             return response()->json(['message' => 'Server voice did not answer.'], 503);
         }

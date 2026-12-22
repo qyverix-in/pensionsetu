@@ -1143,6 +1143,7 @@
     "deviceGroup": "Voices on this device",
     "female": "female",
     "male": "male",
-    "serverNotThisLanguage": "The PensionSetu voice does not speak {{lang}} yet, so a voice on this device reads instead."
+    "serverNotThisLanguage": "The PensionSetu voice does not speak {{lang}} yet, so a voice on this device reads instead.",
+    "teluguCredit": "Telugu voices Padmavathi and Venkatesh: Piper, trained by PravalX on AI4Bharat IndicVoices-R (CC BY 4.0)."
   }
 }

@@ -88,6 +88,15 @@ device's own voices.
 3. Apply with the panel's `docker compose ... up -d` for pensionsetu.
    `curl https://pensionsetu.qyverix.in/api/voice` then shows `"available": true`.
 
+Telugu has its own voice in this stack: the `voice-te` service runs Piper (open source,
+GPL-3.0 engine) with two CC-BY-4.0 Telugu voices, Padmavathi and Venkatesh (trained by
+PravalX on AI4Bharat IndicVoices-R; credited in the voice picker). Models are fetched at a
+pinned Hugging Face revision and checked by SHA-256 at build time. The container is on the
+default bridge like the others; at start it writes its address and a fresh random token to
+the `voice-run` volume, which only `web` mounts (read-only), so no other container can use it
+and no port is published. If it is down, Telugu simply falls back to the device voice.
+Limits: 2 CPUs, 768 MB; about one second per sentence.
+
 Spoken sentences are cached in the web container (`storage/framework/cache/voice`), keyed
 by language, voice, speed and text. Only on-screen instructions are sent, never what a
 citizen typed. The text is not logged.

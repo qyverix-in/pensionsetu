@@ -110,6 +110,9 @@ export function VoicePicker({ compact = false }: { compact?: boolean }) {
           <VoiceInstallHelp className="mt-1 text-xs" />
         </div>
       )}
+      {speech.lang === 'te' && serverVoices.length > 0 && (
+        <p className="text-[11px] text-mute dark:text-paper/60">{t('voice.teluguCredit')}</p>
+      )}
       {server?.available && !serverVoices.length && (
         <p className="text-xs text-mute dark:text-paper/60">{t('voice.serverNotThisLanguage', { lang: langName })}</p>
       )}

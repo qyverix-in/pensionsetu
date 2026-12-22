@@ -88,12 +88,14 @@ return [
     ],
 
     // Read-aloud in a natural voice made on the Qyverix server (Qyverix AI API -> Kokoro).
-    // English and Hindi; Telugu always uses the device voice. Off until a key is set.
+    // English and Hindi via the AI API (off until a key is set); Telugu via voice-te.
     'voice' => [
         'enabled' => filter_var(env('PENSIONSETU_VOICE_ENABLED', true), FILTER_VALIDATE_BOOLEAN),
         'url' => env('PENSIONSETU_VOICE_URL', 'https://omnifrontier.qyverix.in/api/v1'),
         'key' => env('PENSIONSETU_VOICE_KEY'),
         'timeout' => (int) env('PENSIONSETU_VOICE_TIMEOUT', 20),
+        // Written by the voice-te container (Telugu, Piper) into a volume only `web` mounts.
+        'te_endpoint_file' => env('PENSIONSETU_VOICE_TE_FILE', '/run/pensionsetu-voice/endpoint.json'),
         'max_chars' => 400,
         'cache_days' => 30,
     ],

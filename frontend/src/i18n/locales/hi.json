@@ -1143,6 +1143,7 @@
     "deviceGroup": "इस डिवाइस की आवाज़ें",
     "female": "महिला",
     "male": "पुरुष",
-    "serverNotThisLanguage": "PensionSetu आवाज़ अभी {{lang}} नहीं बोलती, इसलिए इस डिवाइस की आवाज़ पढ़ती है।"
+    "serverNotThisLanguage": "PensionSetu आवाज़ अभी {{lang}} नहीं बोलती, इसलिए इस डिवाइस की आवाज़ पढ़ती है।",
+    "teluguCredit": "तेलुगु आवाज़ें पद्मावती और वेंकटेश: Piper, AI4Bharat IndicVoices-R पर PravalX द्वारा प्रशिक्षित (CC BY 4.0)।"
   }
 }

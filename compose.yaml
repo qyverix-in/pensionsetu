@@ -114,6 +114,10 @@ services:
       CONTAINER_ROLE: app
     ports:
       - "8000:8000"
+    volumes:
+      - documents:/var/www/html/storage/app
+      # Address and token of the Telugu voice (written by voice-te, read here only).
+      - voice-run:/run/pensionsetu-voice:ro
     mem_limit: 512m
     memswap_limit: 512m
     pids_limit: 256
@@ -144,5 +148,36 @@ services:
     memswap_limit: 192m
     pids_limit: 64
 
+  # Telugu read-aloud: Piper (open source) with two CC-BY-4.0 Telugu voices, on this
+  # server only. Optional: if it is down, Telugu falls back to the device voice. On the
+  # default bridge like the rest (no DNS there), so it publishes its address and a fresh
+  # token in the voice-run volume, which only `web` mounts. No ports are published.
+  voice-te:
+    build:
+      context: infrastructure/docker/voice-te
+    image: qyx-pensionsetu-voice-te:latest
+    network_mode: bridge
+    restart: unless-stopped
+    user: "1000:1000"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - voice-run:/run/pensionsetu-voice
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cpus: 2
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options:
+        max-size: "5m"
+        max-file: "2"
+
 volumes:
   documents:
+  voice-run:

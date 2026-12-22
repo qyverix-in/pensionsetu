@@ -17,12 +17,25 @@ class VoiceTest extends TestCase
             'pensionsetu.voice.enabled' => true,
             'pensionsetu.voice.url' => 'https://ai.example.test/api/v1',
             'pensionsetu.voice.key' => 'qv_test_key',
+            'pensionsetu.voice.te_endpoint_file' => $this->teFile(),
         ]);
+        @unlink($this->teFile());
         File::deleteDirectory(VoiceController::cacheDir());
+    }
+
+    private function teFile(): string
+    {
+        return sys_get_temp_dir().DIRECTORY_SEPARATOR.'pensionsetu-voice-te-test.json';
+    }
+
+    private function teluguUp(): void
+    {
+        file_put_contents($this->teFile(), json_encode(['url' => 'http://172.17.0.99:5005', 'token' => 'tok-123', 'voices' => ['padmavathi', 'venkatesh']]));
     }
 
     protected function tearDown(): void
     {
+        @unlink($this->teFile());
         File::deleteDirectory(VoiceController::cacheDir());
         parent::tearDown();
     }
@@ -38,6 +51,7 @@ class VoiceTest extends TestCase
             ->assertOk()
             ->assertJsonPath('available', true)
             ->assertJsonPath('languages', ['en', 'hi'])
+            ->assertJsonMissingPath('voices.te')
             ->assertJsonPath('voices.hi.0.id', 'hf_alpha');
     }
 
@@ -76,8 +90,44 @@ class VoiceTest extends TestCase
         $this->post('/api/voice/speech', ['text' => 'नमस्ते', 'lang' => 'hi', 'voice' => 'something_else'])->assertOk();
         Http::assertSent(fn (HttpRequest $r) => $r['voice'] === 'hf_alpha');
 
-        $this->postJson('/api/voice/speech', ['text' => 'నమస్కారం', 'lang' => 'te'])->assertStatus(422);
+        // Telugu with its container down: not offered, and refused cleanly.
+        $this->postJson('/api/voice/speech', ['text' => 'నమస్కారం', 'lang' => 'te'])->assertStatus(503);
+        $this->postJson('/api/voice/speech', ['text' => 'Bonjour', 'lang' => 'fr'])->assertStatus(422);
         $this->postJson('/api/voice/speech', ['text' => str_repeat('a', 401), 'lang' => 'en'])->assertStatus(422);
+    }
+
+    public function test_telugu_goes_to_the_piper_container_with_its_token(): void
+    {
+        $this->teluguUp();
+        Http::fake([
+            '172.17.0.99:5005/health' => Http::response(['ok' => true]),
+            '172.17.0.99:5005/speech' => Http::response('ID3-telugu', 200, ['Content-Type' => 'audio/mpeg']),
+            'ai.example.test/*' => Http::response('ID3-fake-mp3', 200, ['Content-Type' => 'audio/mpeg']),
+        ]);
+
+        $this->getJson('/api/voice')->assertOk()
+            ->assertJsonPath('languages', ['en', 'hi', 'te'])
+            ->assertJsonPath('voices.te.1.id', 'venkatesh');
+
+        $this->post('/api/voice/speech', ['text' => 'మీ పెన్షన్', 'lang' => 'te', 'voice' => 'venkatesh', 'speed' => 1.15])
+            ->assertOk()->assertHeader('X-Voice-Cache', 'miss');
+        $this->assertSame('ID3-telugu', $this->post('/api/voice/speech', ['text' => 'మీ పెన్షన్', 'lang' => 'te', 'voice' => 'venkatesh', 'speed' => 1.15])->getContent());
+
+        Http::assertSent(fn (HttpRequest $r) => $r->url() === 'http://172.17.0.99:5005/speech'
+            && $r->hasHeader('X-Voice-Token', 'tok-123')
+            && ! $r->hasHeader('Authorization')
+            && $r['voice'] === 'venkatesh' && $r['text'] === 'మీ పెన్షన్');
+        Http::assertNotSent(fn (HttpRequest $r) => str_contains($r->url(), 'ai.example.test') && $r['text'] === 'మీ పెన్షన్');
+    }
+
+    public function test_telugu_is_not_offered_when_its_container_does_not_answer(): void
+    {
+        $this->teluguUp();
+        Http::fake(['172.17.0.99:5005/*' => Http::response('', 502)]);
+        $this->getJson('/api/voice')->assertOk()->assertJsonPath('languages', ['en', 'hi']);
+
+        config(['pensionsetu.voice.key' => null]);
+        $this->getJson('/api/voice')->assertOk()->assertJsonPath('available', false);
     }
 
     public function test_upstream_failure_is_a_clean_503(): void

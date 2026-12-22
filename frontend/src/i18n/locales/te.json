@@ -1143,6 +1143,7 @@
     "deviceGroup": "ఈ పరికరంలోని గొంతులు",
     "female": "స్త్రీ",
     "male": "పురుషుడు",
-    "serverNotThisLanguage": "PensionSetu గొంతు ఇంకా {{lang}} మాట్లాడదు, అందుకే ఈ పరికరంలోని గొంతు చదువుతుంది."
+    "serverNotThisLanguage": "PensionSetu గొంతు ఇంకా {{lang}} మాట్లాడదు, అందుకే ఈ పరికరంలోని గొంతు చదువుతుంది.",
+    "teluguCredit": "తెలుగు గొంతులు పద్మావతి, వెంకటేష్: Piper, AI4Bharat IndicVoices-R పై PravalX శిక్షణ (CC BY 4.0)."
   }
 }
