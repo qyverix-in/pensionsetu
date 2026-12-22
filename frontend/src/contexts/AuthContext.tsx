@@ -1,6 +1,19 @@
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { api, setSessionToken } from '@/lib/api';
-import { setAppLanguage } from '@/i18n';
+import i18n, { setAppLanguage } from '@/i18n';
+import { putSnapshot, setOwner, wipeAll, outboxAll } from '@/lib/secureStore';
+import { refreshOutboxState } from '@/lib/outbox';
+
+/** Tie this device's offline copies to the person now signed in (another person's are wiped). */
+async function claimOfflineStore(user: User) {
+  try {
+    await setOwner(user.id);
+    await putSnapshot('/auth/me', { user });
+    await refreshOutboxState();
+  } catch {
+    // Offline storage unavailable (private mode, old browser): the app still works online.
+  }
+}
 import type { User, AppLang } from '@/types';
 
 interface AuthContextValue {
@@ -24,6 +37,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       const res = await api.get<{ user: User }>('/auth/me');
       setUser(res.user);
+      void claimOfflineStore(res.user);
       return res.user;
     } catch {
       setUser(null);
@@ -49,6 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await ensureCsrf();
     const res = await api.post<{ user: User; token?: string }>('/auth/login', { email, password });
     setSessionToken(null);
+    await claimOfflineStore(res.user);
     setUser(res.user);
     if (res.user.preferred_language) setAppLanguage(res.user.preferred_language);
     return res.user;
@@ -65,25 +80,40 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     await ensureCsrf();
     const res = await api.post<{ user: User; token?: string }>('/auth/register', payload);
     setSessionToken(null);
+    await claimOfflineStore(res.user);
     setUser(res.user);
     return res.user;
   };
 
+  /** Signing out removes this person's data from the device; warn if changes are still unsent. */
+  const confirmDiscardUnsent = async (): Promise<boolean> => {
+    const waiting = await outboxAll().catch(() => []);
+    if (!waiting.length) return true;
+    return window.confirm(i18n.t('offline.logoutWarning', { count: waiting.length }));
+  };
+
+  const finishLogout = async () => {
+    setSessionToken(null);
+    setUser(null);
+    await wipeAll().catch(() => undefined);
+    await refreshOutboxState();
+  };
+
   const logout = async () => {
+    if (!(await confirmDiscardUnsent())) return;
     try {
       await api.post('/auth/logout');
     } finally {
-      setSessionToken(null);
-      setUser(null);
+      await finishLogout();
     }
   };
 
   const logoutAll = async () => {
+    if (!(await confirmDiscardUnsent())) return;
     try {
       await api.post('/auth/logout-all');
     } finally {
-      setSessionToken(null);
-      setUser(null);
+      await finishLogout();
     }
   };
 

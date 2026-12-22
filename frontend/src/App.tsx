@@ -21,6 +21,7 @@ import { TatkalPage } from '@/pages/TatkalPage';
 import { ProfileCompletenessPage } from '@/pages/ProfileCompletenessPage';
 import { ResolveActivePage } from '@/pages/ResolveActivePage';
 import type { UserRole } from '@/types';
+import { OfflineSyncEngine } from '@/components/OfflineSync';
 
 function ProtectedRoute({
   children,
@@ -56,6 +57,7 @@ export function App() {
 
   return (
     <MotionConfig reducedMotion={settings.reducedMotion ? 'always' : 'user'}>
+      <OfflineSyncEngine />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />

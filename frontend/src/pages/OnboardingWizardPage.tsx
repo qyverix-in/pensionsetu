@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useSearchParams, Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { clearQueuedStep, latestQueuedStepBody, queueStepSave } from '@/lib/outbox';
 import {
   CheckCircle2,
   AlertTriangle,
@@ -77,8 +78,6 @@ export function OnboardingWizardPage() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // In-memory offline pending payload (NEVER written to localStorage / IndexedDB!)
-  const pendingPayloadRef = useRef<Record<string, unknown> | null>(null);
 
   // Form states across steps
   const [kycRoute, setKycRoute] = useState('manual_upload');
@@ -234,6 +233,35 @@ export function OnboardingWizardPage() {
   });
   const blockers = submitBlockers ?? submissionCheck?.blockers ?? [];
 
+  // Edits made offline and not yet sent are shown again (they are newer than the server copy).
+  const overlaidUuidRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!app || overlaidUuidRef.current === app.uuid) return;
+    overlaidUuidRef.current = app.uuid;
+    void latestQueuedStepBody(app.uuid).then((b) => {
+      if (!b) return;
+      type Body = {
+        profile?: typeof profile; permanent_address?: typeof permAddr; correspondence_address?: typeof corrAddr;
+        same_as_permanent?: boolean; bank?: typeof bank; nominee?: typeof nominee; guardian?: typeof guardian;
+        pension?: typeof pension; kyc_route?: string; consent_granted?: boolean; esign_completed?: boolean;
+      };
+      const q = b as Body;
+      if (q.profile) setProfile(q.profile);
+      if (q.permanent_address) setPermAddr(q.permanent_address);
+      if (q.correspondence_address) setCorrAddr(q.correspondence_address);
+      if (typeof q.same_as_permanent === 'boolean') setSameAddr(q.same_as_permanent);
+      if (q.bank) setBank(q.bank);
+      if (q.nominee) setNominee(q.nominee);
+      if (q.guardian) setGuardian(q.guardian);
+      if (q.pension) setPension(q.pension);
+      if (q.kyc_route) setKycRoute(q.kyc_route);
+      if (typeof q.consent_granted === 'boolean') setKycConsent(q.consent_granted);
+      if (typeof q.esign_completed === 'boolean') setEsignAccepted(q.esign_completed);
+      setSaveMessage(t('offline.savedOnPhone'));
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app?.uuid]);
+
   // Hydrate local form state once server record loads
   const hydratedUuidRef = useRef<string | null>(null);
   useEffect(() => {
@@ -365,21 +393,30 @@ export function OnboardingWizardPage() {
       const payload = buildPayload(targetStep, markComplete);
       setErrorMsg(null);
 
-      if (!effectiveOnline) {
-        pendingPayloadRef.current = payload;
-        setSaveMessage('Offline — edits held in memory (not browser storage). Will sync automatically on reconnect.');
-        return false;
-      }
+      const key = createIdempotencyKey(`step-${targetStep}`);
+      // No network: keep the change (encrypted) on this phone and let the citizen carry on.
+      const keepOnPhone = async () => {
+        const kept = await queueStepSave(
+          activeUuid,
+          targetStep,
+          t('offline.stepLabel', { step: targetStep, title: t(`wizard.steps.${targetStep}`, { defaultValue: '' }) }).replace(/[:·]\s*$/, ''),
+          payload,
+          key,
+        ).catch(() => false);
+        setSaveMessage(kept ? t('offline.savedOnPhone') : t('offline.needsInternet'));
+        return kept;
+      };
+
+      if (!effectiveOnline) return keepOnPhone();
 
       if (!silent) setSaving(true);
       try {
-        const key = createIdempotencyKey(`step-${targetStep}`);
         const res = await api.put<{ application: ApplicationData; saved_at: string }>(
           `/applications/${activeUuid}/step`,
           payload,
           key,
         );
-        pendingPayloadRef.current = null;
+        void clearQueuedStep(activeUuid, targetStep);
         qc.setQueryData(['wizard-app', activeUuid], { application: res.application });
         qc.invalidateQueries({ queryKey: ['citizen-dashboard'] });
         setLastServerCheckpoint(res.saved_at || res.application.last_saved_at);
@@ -387,11 +424,9 @@ export function OnboardingWizardPage() {
         return true;
       } catch (err) {
         if (err instanceof ApiError && err.isNetworkError) {
-          pendingPayloadRef.current = payload;
-          setSaveMessage('Network error — changes preserved safely in memory.');
+          return keepOnPhone();
         } else if (err instanceof ApiError && err.status === 403) {
           // Application became locked (e.g. submitted from another device): refresh to show read-only view.
-          pendingPayloadRef.current = null;
           setErrorMsg(err.message);
           void refetch();
         } else if (!silent) {
@@ -406,12 +441,6 @@ export function OnboardingWizardPage() {
     [activeUuid, buildPayload, effectiveOnline, i18n.language, isLocked, qc, refetch, setLastServerCheckpoint, t],
   );
 
-  // Auto-sync pending in-memory edits when connection returns!
-  useEffect(() => {
-    if (effectiveOnline && pendingPayloadRef.current && activeUuid) {
-      void saveStep(step, false, false);
-    }
-  }, [effectiveOnline, activeUuid, step, saveStep]);
 
   // Real-time checks: quietly save a moment after typing stops on data-entry steps, so
   // mismatches (e.g. birth year vs ID) are explained while the citizen is still on the field.

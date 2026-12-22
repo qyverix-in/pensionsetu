@@ -1,3 +1,4 @@
+import { ApiError } from '@/lib/api';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -14,6 +15,7 @@ import '@fontsource/noto-sans-devanagari/400.css';
 import '@fontsource/noto-sans-devanagari/600.css';
 import '@fontsource/noto-sans-devanagari/700.css';
 import './i18n';
+import './lib/installPrompt';
 import './index.css';
 import { App } from './App';
 import { AuthProvider } from './contexts/AuthContext';
@@ -24,7 +26,10 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       refetchOnWindowFocus: false,
-      retry: 1,
+      // Run even without a network: the API layer answers the citizen's own screens from the
+      // encrypted copy on this device, so pages open offline instead of waiting forever.
+      networkMode: 'always',
+      retry: (count, err) => count < 1 && !(err instanceof ApiError && err.isNetworkError),
       staleTime: 15_000,
     },
   },

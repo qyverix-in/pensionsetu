@@ -27,6 +27,7 @@ import { SetuAssistantWidget } from '@/components/SetuAssistantWidget';
 import { useAuth } from '@/contexts/AuthContext';
 import { useAccessibility } from '@/contexts/AccessibilityContext';
 import { cn } from '@/lib/utils';
+import { OfflineStatusBar } from '@/components/OfflineSync';
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
@@ -218,6 +219,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           )}
 
           <main id="main-content" className="flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-40 lg:pb-28 min-w-0">
+            <OfflineStatusBar />
             {children}
           </main>
         </div>

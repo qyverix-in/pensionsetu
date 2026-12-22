@@ -16,6 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { continuePath } from '@/lib/journey';
+import { InstallAppCard } from '@/components/InstallAppCard';
 import { AppShell } from '@/components/AppShell';
 import {
   Button,
@@ -109,6 +110,8 @@ export function CitizenDashboardPage() {
             )}
           </div>
         </div>
+
+        <InstallAppCard />
 
         {isLoading ? (
           <div className="grid md:grid-cols-3 gap-4">

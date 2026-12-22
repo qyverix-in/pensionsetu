@@ -14,6 +14,7 @@ import {
   UserRoundSearch,
   Type,
 } from 'lucide-react';
+import { InstallAppCard } from '@/components/InstallAppCard';
 import { PublicLayout } from '@/components/PublicLayout';
 import { ReadAloudBar } from '@/components/ReadAloudBar';
 import { Button } from '@/components/ui/primitives';
@@ -47,6 +48,8 @@ export function HelpPage() {
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-teal-deep dark:text-white">{t('help.title')}</h1>
           <p className="text-lg text-ink/80 dark:text-mint/85">{t('help.subtitle')}</p>
         </header>
+
+        <InstallAppCard />
 
         <section className="rounded-2xl bg-teal-deep p-5 text-white dark:bg-[#0B2A2B]">
           <div className="flex items-start gap-3">

@@ -1034,5 +1034,38 @@
     "idleDrafts": "Drafts idle for 7+ days",
     "idleStep": "Step {{step}}: {{count}}",
     "none": "None"
+  },
+  "offline": {
+    "title": "You are offline",
+    "body": "You can keep filling in your form. What you enter is saved safely on this phone.",
+    "waiting": "Saved on this phone: {{count}} change(s). They will be sent by themselves when the internet is back.",
+    "sending": "Internet is back. Sending your saved changes ({{count}})…",
+    "signInToSend": "Your session ended. Sign in again to send the {{count}} change(s) saved on this phone. Nothing has been lost.",
+    "allSent": "All your saved changes have been sent.",
+    "willRetry": "{{count}} change(s) are saved on this phone. We will keep trying to send them.",
+    "attentionTitle": "{{item}} could not be sent",
+    "openStep": "Open and fix",
+    "discard": "Remove from this phone",
+    "savedOnPhone": "Saved on this phone. It will be sent when the internet is back.",
+    "needsInternet": "This needs the internet. Please try again when you are connected. Your form answers are saved on this phone.",
+    "noCopy": "You are offline and this page has not been opened on this phone before. Please connect to the internet.",
+    "logoutWarning": "{{count}} change(s) on this phone have not been sent yet. If you sign out now they will be deleted. Sign out anyway?",
+    "stepLabel": "Step {{step}}: {{title}}",
+    "photoSaved": "Photo saved on this phone. It will be uploaded when the internet is back."
+  },
+  "docTypes": {
+    "photo": "Photo",
+    "signature": "Signature",
+    "identity_proof": "Identity proof",
+    "address_proof": "Address proof",
+    "bank_proof": "Bank proof"
+  },
+  "install": {
+    "title": "Put PensionSetu on your phone",
+    "body": "Open it from your home screen like any app. It keeps working without internet and sends your form when you are back online.",
+    "button": "Install PensionSetu",
+    "iosBefore": "In Safari, tap",
+    "iosAfter": "then “Add to Home Screen”.",
+    "share": "Share"
   }
 }

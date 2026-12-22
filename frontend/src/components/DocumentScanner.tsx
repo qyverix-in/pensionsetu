@@ -19,7 +19,8 @@ import {
   type OcrResult,
 } from '@/services/ocrService';
 import type { QualityReport } from '@/workers/imageQuality.worker';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
+import { queueDocument } from '@/lib/outbox';
 import type { ApplicationDocument } from '@/types';
 
 interface DocumentScannerProps {
@@ -123,24 +124,58 @@ export function DocumentScanner({
 
     try {
       // 1. Upload image privately to Laravel backend (stored outside web root)
-      const fd = new FormData();
-      fd.append('doc_type', docType);
-      fd.append('file', blob, filename);
+      const fields: Record<string, string> = { doc_type: docType };
       if (quality) {
-        fd.append('width', String(quality.width));
-        fd.append('height', String(quality.height));
-        fd.append('quality_score', String(quality.qualityScore));
-        fd.append('quality_flags', JSON.stringify(quality));
-        fd.append('is_blurry', String(quality.isBlurry));
-        fd.append('is_glared', String(quality.isGlared));
-        fd.append('is_low_brightness', String(quality.isLowBrightness));
-        fd.append('is_incomplete', String(quality.isIncomplete));
+        fields.width = String(quality.width);
+        fields.height = String(quality.height);
+        fields.quality_score = String(quality.qualityScore);
+        fields.quality_flags = JSON.stringify(quality);
+        fields.is_blurry = String(quality.isBlurry);
+        fields.is_glared = String(quality.isGlared);
+        fields.is_low_brightness = String(quality.isLowBrightness);
+        fields.is_incomplete = String(quality.isIncomplete);
       }
+      const fd = new FormData();
+      Object.entries(fields).forEach(([k, v]) => fd.append(k, v));
+      fd.append('file', blob, filename);
 
-      const uploadRes = await api.post<{ document: ApplicationDocument }>(
-        `/applications/${applicationUuid}/documents`,
-        fd,
-      );
+      let uploadRes: { document: ApplicationDocument };
+      try {
+        if (!navigator.onLine) throw new ApiError('offline', 0, null, true);
+        uploadRes = await api.post<{ document: ApplicationDocument }>(`/applications/${applicationUuid}/documents`, fd);
+      } catch (uploadErr) {
+        if (!(uploadErr instanceof ApiError && uploadErr.isNetworkError)) throw uploadErr;
+        // No network: read the document on this phone now, keep photo + reading encrypted, send later.
+        let extraction: Record<string, unknown> | undefined;
+        if (['identity_proof', 'address_proof', 'bank_proof'].includes(docType)) {
+          try {
+            const res = await runLocalOcr(blob, (p, txt) => {
+              setOcrProgress(p);
+              setOcrStatusText(txt);
+            });
+            setOcrResult(res);
+            extraction = {
+              engine: res.engine,
+              raw_text: res.rawText.slice(0, 4000),
+              extracted_fields: res.extractedFields,
+              field_confidences: res.fieldConfidences,
+              overall_confidence: res.overallConfidence,
+              processing_ms: res.processingMs,
+              user_confirmed: false,
+              apply_to_form: false,
+            };
+          } catch {
+            // The reading tools are not on this phone yet; the photo is still kept and sent.
+          }
+        }
+        const label = t(`docTypes.${docType}`, { defaultValue: docType.replace(/_/g, ' ') });
+        const kept = await queueDocument(applicationUuid, docType, label, blob, filename, fields, extraction).catch(() => false);
+        setOcrProgress(100);
+        setOcrStatusText(kept ? t('offline.photoSaved') : t('offline.needsInternet'));
+        if (kept) setStatusMsg(t('offline.photoSaved'));
+        else setError(t('offline.needsInternet'));
+        return;
+      }
       setUploadedDoc(uploadRes.document);
 
       // 2. For text-bearing docs, execute real browser-based Tesseract.js OCR locally!

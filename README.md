@@ -78,5 +78,6 @@ Frontend: `http://127.0.0.1:5173` (proxies `/api` to `http://127.0.0.1:8000`).
 - [API Reference](docs/API.md)
 - [Security & Privacy](docs/SECURITY_PRIVACY.md)
 - [Deployment Guide (Qyverix panel)](docs/DEPLOYMENT.md)
+- [Offline use (PWA)](docs/OFFLINE.md)
 - [Evaluation Methodology & Results](docs/EVALUATION_METHODOLOGY.md)
 - [Troubleshooting](docs/TROUBLESHOOTING.md)

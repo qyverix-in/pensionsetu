@@ -1,4 +1,26 @@
+import i18n from '@/i18n';
+import { getSnapshot, offlineStorageAvailable, putSnapshot } from '@/lib/secureStore';
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
+
+/**
+ * The citizen's own screens that may open without a network. A successful answer is kept,
+ * encrypted, on this device; when offline the kept copy is shown instead. Nothing else is kept.
+ */
+const OFFLINE_READABLE = [
+  /^\/auth\/me$/,
+  /^\/public\/config$/,
+  /^\/citizen\/dashboard$/,
+  /^\/applications\/[0-9a-f-]{36}$/,
+  /^\/applications\/[0-9a-f-]{36}\/profile-completeness$/,
+];
+
+function offlineReadable(path: string): boolean {
+  return offlineStorageAvailable() && OFFLINE_READABLE.some((re) => re.test(path));
+}
+
+/** Set when the last answer for a screen came from this device rather than the server. */
+export const offlineRead = { lastServedFromDevice: null as string | null };
 
 export class ApiError extends Error {
   status: number;
@@ -20,7 +42,7 @@ function getCsrfCookie(): string | null {
 }
 
 // Keep in-memory session token ONLY for fallback Bearer compatibility if cookies are unavailable;
-// NEVER store auth tokens or sensitive KYC data in localStorage/IndexedDB.
+// auth tokens are NEVER stored on the device (offline copies live encrypted in secureStore).
 let inMemoryToken: string | null = null;
 export function setSessionToken(token: string | null) {
   inMemoryToken = token;
@@ -50,6 +72,9 @@ export async function apiRequest<T>(
     headers.set('Idempotency-Key', options.idempotencyKey);
   }
 
+  const method = (options.method || 'GET').toUpperCase();
+  const cacheable = method === 'GET' && offlineReadable(path);
+
   let response: Response;
   try {
     response = await fetch(url, {
@@ -57,9 +82,16 @@ export async function apiRequest<T>(
       headers,
       credentials: 'include',
     });
-  } catch (err) {
+  } catch {
+    if (cacheable) {
+      const kept = await getSnapshot<T>(path).catch(() => null);
+      if (kept) {
+        offlineRead.lastServedFromDevice = kept.savedAt;
+        return kept.value;
+      }
+    }
     throw new ApiError(
-      err instanceof Error ? err.message : 'Network connection failed',
+      method === 'GET' ? i18n.t('offline.noCopy') : i18n.t('offline.needsInternet'),
       0,
       null,
       true,
@@ -81,6 +113,10 @@ export async function apiRequest<T>(
     throw new ApiError(msg, response.status, data, false);
   }
 
+  if (cacheable) {
+    offlineRead.lastServedFromDevice = null;
+    void putSnapshot(path, data).catch(() => undefined);
+  }
   return data as T;
 }
 
