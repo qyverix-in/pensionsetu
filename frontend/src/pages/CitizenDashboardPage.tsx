@@ -93,7 +93,7 @@ export function CitizenDashboardPage() {
             <p className="text-sm text-muted-foreground mt-1">{t('dashboard.subtitle')}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {app && (
+            {app && app.status !== 'pran_generated_profile_pending' && (
               <Button asChild variant="primary" size="lg">
                 <Link to={continuePath(app)}>
                   {t('dashboard.resume')}

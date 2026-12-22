@@ -57,12 +57,12 @@ export function LearnPage() {
               key={id}
               href={`#${id}`}
               onClick={() => setOpen(id)}
-              className="rounded-full border border-border bg-card px-3 py-1.5 text-sm font-semibold text-teal-deep hover:border-teal-primary dark:text-mint"
+              className="inline-flex min-h-[44px] items-center rounded-full border border-border bg-card px-3.5 py-2 text-sm font-semibold text-teal-deep hover:border-teal-primary dark:text-mint"
             >
               {t(`learn.s.${id}.title`)}
             </a>
           ))}
-          <a href="#calculator" className="rounded-full border border-teal-primary bg-teal-soft px-3 py-1.5 text-sm font-bold text-teal-deep dark:bg-teal-deep dark:text-mint">
+          <a href="#calculator" className="inline-flex min-h-[44px] items-center rounded-full border border-teal-primary bg-teal-soft px-3.5 py-2 text-sm font-bold text-teal-deep dark:bg-teal-deep dark:text-mint">
             {t('calc.title')}
           </a>
         </nav>

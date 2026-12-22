@@ -172,7 +172,7 @@ export function PensionCalculator() {
         type="button"
         aria-expanded={showMore}
         onClick={() => setShowMore((s) => !s)}
-        className="text-sm font-bold text-teal-primary underline-offset-4 hover:underline dark:text-mint"
+        className="inline-flex min-h-[44px] items-center text-base font-bold text-teal-primary underline-offset-4 hover:underline dark:text-mint"
       >
         {showMore ? t('calc.fewer') : t('calc.more')}
       </button>

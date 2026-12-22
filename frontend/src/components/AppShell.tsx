@@ -149,22 +149,28 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Main area */}
         <div className="flex-1 flex flex-col min-w-0">
           {/* Mobile / Tablet Topbar */}
-          <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-border bg-white/95 backdrop-blur px-3.5 py-2.5 dark:bg-[#082223]/95">
-            <Link to="/" className="shrink-0">
+          <header className="lg:hidden sticky top-0 z-30 border-b border-border bg-white/95 backdrop-blur dark:bg-[#082223]/95">
+           <div className="flex items-center justify-between gap-2 px-3.5 py-2.5">
+            <Link to="/" className="min-w-0 shrink">
               <BrandMark />
             </Link>
             <div className="flex items-center gap-1.5">
-              <LanguageSwitcher compact />
+              <LanguageSwitcher compact className="hidden sm:inline-flex" />
               <AccessibilityMenu />
               <button
                 type="button"
-                aria-label="Toggle menu"
+                aria-label={t('nav.menu', { defaultValue: 'Menu' })}
                 aria-expanded={mobileMenuOpen}
                 onClick={() => setMobileMenuOpen((v) => !v)}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border bg-white text-teal-deep dark:bg-[#0B2D2E] dark:text-mint"
+                className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-white text-teal-deep dark:bg-[#0B2D2E] dark:text-mint"
               >
-                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
+            </div>
+           </div>
+            {/* Phones: language always visible, with full names and large buttons. */}
+            <div className="sm:hidden border-t border-border/60 px-3 py-1.5">
+              <LanguageSwitcher className="flex w-full [&>button]:flex-1 [&>button]:min-h-[40px] [&>button]:text-sm" />
             </div>
           </header>
 
@@ -180,7 +186,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold',
+                        'flex min-h-[48px] items-center gap-3 rounded-xl px-3.5 py-2.5 text-base font-semibold',
                         isActive ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint',
                       )
                     }

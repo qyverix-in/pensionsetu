@@ -24,6 +24,7 @@ export interface ProfileCompletenessReport {
   open_issues: number;
   reminder_consent: boolean;
   profile_completed_at: string | null;
+  officer_requests?: Array<{ id: number; step: number | null; field_path: string | null; message: string; created_at: string | null }>;
   can_complete: boolean;
 }
 

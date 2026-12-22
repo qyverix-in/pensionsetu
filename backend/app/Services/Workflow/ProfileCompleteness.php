@@ -113,6 +113,19 @@ class ProfileCompleteness
             $state = 'completed';
         }
 
+        // What a verification officer has asked this citizen to change, and has not yet received back.
+        $officerRequests = $app->correctionRequests()
+            ->where('status', 'open')
+            ->orderBy('created_at')
+            ->get(['id', 'step_number', 'field_path', 'message', 'created_at'])
+            ->map(fn ($c) => [
+                'id' => $c->id,
+                'step' => $c->step_number,
+                'field_path' => $c->field_path,
+                'message' => $c->message,
+                'created_at' => $c->created_at?->toIso8601String(),
+            ])->values()->all();
+
         return [
             'journey_type' => $app->journey_type ?? 'regular',
             'status' => $app->status,
@@ -129,7 +142,9 @@ class ProfileCompleteness
             'open_issues' => $openBlocking->count(),
             'reminder_consent' => (bool) $app->reminder_consent,
             'profile_completed_at' => $app->profile_completed_at?->toIso8601String(),
-            'can_complete' => $done === count($items) && $openBlocking->isEmpty() && !$app->profile_completed_at,
+            'officer_requests' => $officerRequests,
+            'can_complete' => $done === count($items) && $openBlocking->isEmpty() && empty($officerRequests)
+                && !$app->profile_completed_at && $app->status === \App\Support\ApplicationStatus::PRAN_PROFILE_PENDING,
         ];
     }
 

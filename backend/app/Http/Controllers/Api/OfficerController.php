@@ -102,6 +102,9 @@ class OfficerController extends Controller
         ]);
 
         $officer = $request->user();
+        // A Tatkal / existing-PRAN case already has its PRAN: officer actions must never send it
+        // back into the payment path. It returns to "PRAN ready, profile pending" instead.
+        $hasPran = !empty($app->pran);
 
         if (!ApplicationStatus::officerActionAllowed($data['action'], $app->status)) {
             return response()->json([
@@ -113,6 +116,11 @@ class OfficerController extends Controller
             $open = ValidationEngine::blockingIssues(
                 $app->validationResults()->get()->map(fn ($r) => $r->toArray())->all()
             );
+            if ($hasPran) {
+                // Missing profile items are tracked by profile completeness (one-year deadline);
+                // the officer only has to settle the items that needed a person's judgement.
+                $open = array_values(array_filter($open, fn ($r) => ($r['severity'] ?? '') === 'human_review_required'));
+            }
             if (!empty($open)) {
                 return response()->json([
                     'message' => 'Resolve or verify all open blocking flags before approving.',
@@ -128,7 +136,7 @@ class OfficerController extends Controller
             ], 422);
         }
 
-        DB::transaction(function () use ($app, $data, $officer) {
+        DB::transaction(function () use ($app, $data, $officer, $hasPran) {
             $prevStatus = $app->status;
 
             if ($data['action'] === 'add_comment') {
@@ -156,7 +164,7 @@ class OfficerController extends Controller
             }
 
             if (in_array($data['action'], ['request_correction', 'request_replacement'], true)) {
-                $app->update(['status' => 'correction_required', 'last_saved_at' => now()]);
+                $app->update(['status' => $hasPran ? ApplicationStatus::PRAN_PROFILE_PENDING : ApplicationStatus::CORRECTION_REQUIRED, 'last_saved_at' => now()]);
                 CorrectionRequest::create([
                     'application_id' => $app->id,
                     'officer_user_id' => $officer->id,
@@ -176,10 +184,11 @@ class OfficerController extends Controller
                     'अधिकारी ने सुधार का अनुरोध किया',
                     $data['comment'] ?: 'Please update the highlighted item and resubmit.',
                     $data['comment'] ?: 'దయచేసి సూచించిన అంశాన్ని సవరించి మళ్ళీ సమర్పించండి.',
-                    $data['comment'] ?: 'कृपया चिह्नित विवरण सुधारकर पुनः जमा करें।'
+                    $data['comment'] ?: 'कृपया चिह्नित विवरण सुधारकर पुनः जमा करें।',
+                    $hasPran ? "/profile-completeness/{$app->uuid}" : null
                 );
             } elseif ($data['action'] === 'return_clarification') {
-                $app->update(['status' => 'returned_for_clarification', 'last_saved_at' => now()]);
+                $app->update(['status' => $hasPran ? ApplicationStatus::PRAN_PROFILE_PENDING : ApplicationStatus::RETURNED_FOR_CLARIFICATION, 'last_saved_at' => now()]);
                 NotificationService::notifyCitizen(
                     $app,
                     'clarification',
@@ -188,12 +197,13 @@ class OfficerController extends Controller
                     'स्पष्टीकरण हेतु आवेदन लौटाया गया',
                     $data['comment'] ?: 'Please provide clarification on your submission.',
                     $data['comment'] ?: 'దయచేసి మీ దరఖాస్తుపై వివరణ అందించండి.',
-                    $data['comment'] ?: 'कृपया अपने आवेदन पर स्पष्टीकरण दें।'
+                    $data['comment'] ?: 'कृपया अपने आवेदन पर स्पष्टीकरण दें।',
+                    $hasPran ? "/profile-completeness/{$app->uuid}" : null
                 );
             } elseif ($data['action'] === 'approve') {
                 // Officer verification clears the case for payment. The PRAN is only requested
                 // from the CRA once the initial contribution is received (see submitAndPay).
-                $app->update(['status' => ApplicationStatus::READY_TO_SUBMIT, 'last_saved_at' => now()]);
+                $app->update(['status' => $hasPran ? ApplicationStatus::PRAN_PROFILE_PENDING : ApplicationStatus::READY_TO_SUBMIT, 'last_saved_at' => now()]);
                 OfficerAssignment::where('application_id', $app->id)
                     ->where('status', 'active')
                     ->update(['status' => 'completed', 'completed_at' => now()]);
@@ -204,10 +214,16 @@ class OfficerController extends Controller
                     'Verification approved',
                     'ధృవీకరణ ఆమోదించబడింది',
                     'सत्यापन स्वीकृत हुआ',
-                    "Your application {$app->reference_number} has been verified. Complete your initial contribution to receive your PRAN.",
-                    "మీ దరఖాస్తు {$app->reference_number} ధృవీకరించబడింది. PRAN పొందడానికి మొదటి చందాను చెల్లించండి.",
-                    "आपका आवेदन {$app->reference_number} सत्यापित हो गया है। PRAN प्राप्त करने के लिए प्रारंभिक अंशदान जमा करें।",
-                    "/onboarding/{$app->uuid}?step=10"
+                    $hasPran
+                        ? "An officer has checked your application {$app->reference_number}. Finish the remaining profile items before your deadline."
+                        : "Your application {$app->reference_number} has been verified. Complete your initial contribution to receive your PRAN.",
+                    $hasPran
+                        ? "అధికారి మీ దరఖాస్తు {$app->reference_number}ను తనిఖీ చేశారు. గడువులోపు మిగిలిన ప్రొఫైల్ వివరాలను పూర్తి చేయండి."
+                        : "మీ దరఖాస్తు {$app->reference_number} ధృవీకరించబడింది. PRAN పొందడానికి మొదటి చందాను చెల్లించండి.",
+                    $hasPran
+                        ? "अधिकारी ने आपका आवेदन {$app->reference_number} जाँच लिया है। समय सीमा से पहले बाकी प्रोफ़ाइल विवरण पूरे करें।"
+                        : "आपका आवेदन {$app->reference_number} सत्यापित हो गया है। PRAN प्राप्त करने के लिए प्रारंभिक अंशदान जमा करें।",
+                    $hasPran ? "/profile-completeness/{$app->uuid}" : "/onboarding/{$app->uuid}?step=10"
                 );
             }
 

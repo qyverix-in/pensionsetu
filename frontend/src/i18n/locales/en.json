@@ -39,7 +39,8 @@
     "startApp": "Start My Application",
     "learn": "Learn about NPS",
     "myApplication": "My application",
-    "profileCheck": "Profile completeness"
+    "profileCheck": "Profile completeness",
+    "menu": "Menu"
   },
   "landing": {
     "eyebrow": "National Pension System · Digital onboarding",
@@ -971,7 +972,14 @@
     "open": "Open profile completeness",
     "wizardHint": "Your PRAN is ready. Finish the remaining profile items from the checklist.",
     "dashTitle": "Your PRAN is ready — a few profile items are left",
-    "dashBody": "Complete them within one year of PRAN generation to avoid a freeze on withdrawals."
+    "dashBody": "Complete them within one year of PRAN generation to avoid a freeze on withdrawals.",
+    "officer": {
+      "reviewTitle": "An officer is checking your application",
+      "reviewBody": "Changes are paused while they look. You will get a message here and by email when they finish. Your PRAN and your deadline are not affected.",
+      "requestsTitle": "The officer asked you to change this",
+      "sendBackHint": "Make the change first. Then tap the button below so the officer can check it again.",
+      "sendBack": "I have made the change — send to the officer"
+    }
   },
   "issue": {
     "sectionLabel": "Things to check on this screen",

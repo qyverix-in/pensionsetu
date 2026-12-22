@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Application;
 use App\Models\AppNotification;
 use App\Models\BankIfscDirectory;
+use App\Models\OfficerAssignment;
 use App\Services\Matching\NameMatcher;
 use App\Support\ApplicationStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,6 +91,52 @@ class JourneyTest extends TestCase
 
         $this->withToken($token)->postJson("/api/applications/{$uuid}/profile/complete", ['declaration_accepted' => true])
             ->assertStatus(422)->assertJsonFragment(['message' => 'Some profile details are still missing.']);
+    }
+
+    public function test_officer_review_of_a_pran_holder_never_returns_to_payment(): void
+    {
+        $citizen = $this->makeUser('citizen', ['name' => 'Asha Verma']);
+        $token = $this->tokenFor($citizen);
+        $uuid = $this->withToken($token)->postJson('/api/applications', [
+            'journey_type' => 'existing_pran',
+            'existing_pran' => '110012345678',
+            'pran_generated_on' => now()->subDays(30)->toDateString(),
+        ])->assertCreated()->json('application.uuid');
+
+        // Citizen asks an officer to check something.
+        $this->withToken($token)->postJson("/api/applications/{$uuid}/request-human-review")->assertOk();
+        $app = Application::where('uuid', $uuid)->first();
+        $this->assertSame(ApplicationStatus::UNDER_OFFICER_REVIEW, $app->status);
+
+        $officer = $this->makeUser('officer');
+        OfficerAssignment::updateOrCreate(
+            ['application_id' => $app->id, 'status' => 'active'],
+            ['officer_user_id' => $officer->id, 'assigned_at' => now()],
+        );
+        $officerToken = $this->tokenFor($officer);
+
+        // A correction request keeps the PRAN case editable and shows on the profile page.
+        $this->withToken($officerToken)
+            ->postJson("/api/officer/cases/{$uuid}/action", ['action' => 'request_correction', 'comment' => 'Use the name on your bank passbook.', 'step_number' => 3])
+            ->assertOk()->assertJsonPath('application.status', ApplicationStatus::PRAN_PROFILE_PENDING);
+        $this->app['auth']->forgetGuards();
+        $report = $this->withToken($token)->getJson("/api/applications/{$uuid}/profile-completeness")->assertOk();
+        $this->assertSame('Use the name on your bank passbook.', $report->json('officer_requests.0.message'));
+        $this->assertSame(3, $report->json('officer_requests.0.step'));
+        $this->assertFalse($report->json('can_complete'));
+
+        // Citizen sends it back; the officer approves even though profile items are still open.
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->postJson("/api/applications/{$uuid}/request-human-review")->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($officerToken)
+            ->postJson("/api/officer/cases/{$uuid}/action", ['action' => 'approve'])
+            ->assertOk()->assertJsonPath('application.status', ApplicationStatus::PRAN_PROFILE_PENDING);
+
+        $this->assertSame('110012345678', $app->fresh()->pran);
+        $this->app['auth']->forgetGuards();
+        $this->assertSame([], $this->withToken($token)->getJson("/api/applications/{$uuid}/profile-completeness")->json('officer_requests'));
+        $this->assertDatabaseHas('notifications', ['application_id' => $app->id, 'type' => 'officer_approved', 'action_url' => "/profile-completeness/{$uuid}"]);
     }
 
     public function test_profile_completes_when_every_item_is_done(): void

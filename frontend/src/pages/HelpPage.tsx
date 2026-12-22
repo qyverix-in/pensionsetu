@@ -65,7 +65,7 @@ export function HelpPage() {
                     key={q}
                     type="button"
                     onClick={() => openAssistant(t(`help.quick.${q}`))}
-                    className="rounded-full border border-mint/40 px-3 py-2 text-sm font-semibold text-mint hover:bg-white/10"
+                    className="min-h-[44px] rounded-full border border-mint/40 px-3.5 py-2 text-left text-sm font-semibold text-mint hover:bg-white/10"
                   >
                     {t(`help.quick.${q}`)}
                   </button>

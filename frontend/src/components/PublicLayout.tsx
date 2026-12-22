@@ -29,7 +29,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
 
       <header className="sticky top-0 z-30 border-b border-border/80 bg-ivory/95 backdrop-blur dark:bg-[#061D1E]/95">
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-2">
-          <Link to="/" className="shrink-0">
+          <Link to="/" className="min-w-0 shrink">
             <BrandMark />
           </Link>
 
@@ -43,12 +43,12 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </nav>
 
           <div className="flex items-center gap-2">
-            <LanguageSwitcher compact className="sm:hidden" />
             <LanguageSwitcher className="hidden sm:inline-flex" />
             <AccessibilityMenu />
             <Link
               to="/help"
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-border bg-white px-2.5 text-sm font-bold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
+              aria-label={t('nav.help')}
+              className="inline-flex h-11 min-w-11 justify-center items-center gap-1.5 rounded-xl border border-border bg-white px-2.5 text-sm font-bold text-teal-deep hover:bg-teal-soft dark:bg-[#0B2A2B] dark:text-mint"
             >
               <LifeBuoy className="h-4 w-4" aria-hidden="true" />
               <span className="hidden sm:inline">{t('nav.help')}</span>
@@ -57,6 +57,10 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
               <Link to={homeTarget}>{user ? t('nav.dashboard') : t('nav.login')}</Link>
             </Button>
           </div>
+        </div>
+        {/* Phones: language always visible, with full names and large buttons. */}
+        <div className="sm:hidden border-t border-border/60 px-3 py-1.5">
+          <LanguageSwitcher className="flex w-full [&>button]:flex-1 [&>button]:min-h-[40px] [&>button]:text-sm" />
         </div>
       </header>
 

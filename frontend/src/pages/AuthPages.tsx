@@ -106,16 +106,18 @@ export function LoginPage() {
           <div className="grid grid-cols-2 rounded-xl border border-border bg-ivory p-1 dark:bg-[#082223]">
             <button
               type="button"
+              aria-pressed={mode === 'password'}
               onClick={() => { setMode('password'); setError(null); }}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-colors ${mode === 'password' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-colors ${mode === 'password' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
             >
               <Mail className="h-3.5 w-3.5" aria-hidden="true" />
               {t('auth.passwordTab')}
             </button>
             <button
               type="button"
+              aria-pressed={mode === 'otp'}
               onClick={() => { setMode('otp'); setError(null); }}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg py-2 text-xs font-bold transition-colors ${mode === 'otp' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
+              className={`inline-flex min-h-[44px] items-center justify-center gap-2 rounded-lg py-2 text-sm font-bold transition-colors ${mode === 'otp' ? 'bg-teal-deep text-white dark:bg-mint dark:text-teal-deep' : 'text-ink dark:text-mint'}`}
             >
               <Smartphone className="h-3.5 w-3.5" aria-hidden="true" />
               {t('auth.otpTab')}
@@ -138,7 +140,7 @@ export function LoginPage() {
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <Label htmlFor="login-password" className="mb-0">{t('auth.password')}</Label>
-                  <Link to="/forgot-password" className="text-xs font-semibold text-teal-primary hover:underline dark:text-mint">
+                  <Link to="/forgot-password" className="inline-flex min-h-[44px] items-center text-sm font-semibold text-teal-primary hover:underline dark:text-mint">
                     {t('auth.forgotLink')}
                   </Link>
                 </div>

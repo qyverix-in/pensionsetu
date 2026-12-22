@@ -49,7 +49,7 @@ export function LandingPage() {
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </Button>
-          <Link to="/continue" className="text-base font-bold text-teal-primary underline-offset-4 hover:underline dark:text-mint">
+          <Link to="/continue" className="inline-flex min-h-[48px] items-center px-2 text-base font-bold text-teal-primary underline-offset-4 hover:underline dark:text-mint">
             {t('home.secondaryCta')}
           </Link>
         </div>

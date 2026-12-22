@@ -285,7 +285,7 @@ export function OfficerPortalPage() {
                             },
                             {
                               field: 'Nominee / Guardian',
-                              form: app.nominees[0]
+                              form: app.nominees[0]?.full_name
                                 ? `${app.nominees[0].full_name} (${app.nominees[0].is_minor ? `Minor — Guard: ${app.nominees[0].guardian?.full_name || 'MISSING'}` : 'Adult'})`
                                 : 'Missing',
                               ocr: '—',
@@ -336,6 +336,7 @@ export function OfficerPortalPage() {
                     {/* Review Comment & Officer Actions */}
                     <div className="space-y-3 border-t border-border pt-4">
                       <Textarea
+                        aria-label="Note to the citizen"
                         placeholder="Add review comment or clear correction instruction for the citizen..."
                         value={comment}
                         onChange={(e) => setComment(e.target.value)}

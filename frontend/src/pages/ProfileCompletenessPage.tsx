@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowRight, BellRing, CalendarClock, CheckCircle2, Circle, ExternalLink, Info, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BellRing, CalendarClock, CheckCircle2, Circle, ExternalLink, Info, Loader2, MessageSquareWarning, Send, ShieldCheck, UserCheck } from 'lucide-react';
 import { AppShell } from '@/components/AppShell';
 import { ReadAloudBar } from '@/components/ReadAloudBar';
 import { SimulatedBadge } from '@/components/SimulatedBadge';
@@ -56,6 +56,18 @@ export function ProfileCompletenessPage() {
     onError: (err) => setError(err instanceof ApiError ? err.message : t('common.somethingWrong')),
   });
 
+  // Citizen has made the officer's requested change: hand the case back for checking.
+  const sendBack = useMutation({
+    mutationFn: () => api.post(`/applications/${uuid}/request-human-review`, {}),
+    onSuccess: () => {
+      setError(null);
+      void refetch();
+      qc.invalidateQueries({ queryKey: ['citizen-dashboard'] });
+      qc.invalidateQueries({ queryKey: ['wizard-app', uuid] });
+    },
+    onError: (err) => setError(err instanceof ApiError ? err.message : t('common.somethingWrong')),
+  });
+
   const state = r?.deadline_state ?? 'not_applicable';
   const summary = r
     ? r.profile_completed_at
@@ -86,6 +98,8 @@ export function ProfileCompletenessPage() {
 
   const pending = r.completed_items < r.total_items;
   const firstOpen = (r.items ?? []).find((i) => !i.done);
+  const withOfficer = r.status === 'under_officer_review';
+  const officerRequests = r.officer_requests ?? [];
 
   return (
     <AppShell>
@@ -128,6 +142,45 @@ export function ProfileCompletenessPage() {
           </Card>
         )}
 
+        {withOfficer && !r.profile_completed_at && (
+          <Card role="status" className="space-y-3 border-2 border-sky-300 bg-sky-50 p-5 text-sky-950 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-100">
+            <p className="flex items-center gap-2 text-lg font-extrabold">
+              <UserCheck className="h-6 w-6 shrink-0" aria-hidden="true" />
+              {t('profileCheck.officer.reviewTitle')}
+            </p>
+            <p className="text-base">{t('profileCheck.officer.reviewBody')}</p>
+            <Button asChild variant="outline" size="lg" className="w-full sm:w-auto">
+              <Link to={`/tracking/${uuid}`}>{t('profileCheck.viewTimeline')}</Link>
+            </Button>
+          </Card>
+        )}
+
+        {!withOfficer && officerRequests.length > 0 && !r.profile_completed_at && (
+          <Card role="alert" className="space-y-3 border-2 border-amber-300 bg-amber-50 p-5 text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
+            <p className="flex items-center gap-2 text-lg font-extrabold">
+              <MessageSquareWarning className="h-6 w-6 shrink-0" aria-hidden="true" />
+              {t('profileCheck.officer.requestsTitle')}
+            </p>
+            <ul className="space-y-3">
+              {officerRequests.map((req) => (
+                <li key={req.id} className="rounded-xl bg-white/70 p-3 dark:bg-black/20">
+                  <p className="text-base font-semibold">“{req.message}”</p>
+                  {req.step && (
+                    <Button asChild size="sm" variant="primary" className="mt-2 min-h-[44px]">
+                      <Link to={`/onboarding/${uuid}?step=${req.step}`}>{t('profileCheck.fixNow')}</Link>
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm">{t('profileCheck.officer.sendBackHint')}</p>
+            <Button variant="outline" size="lg" className="min-h-[48px] w-full" disabled={sendBack.isPending} onClick={() => sendBack.mutate()}>
+              {sendBack.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+              {t('profileCheck.officer.sendBack')}
+            </Button>
+          </Card>
+        )}
+
         {r.profile_completed_at ? (
           <Card className="space-y-3 p-6 text-center">
             <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" aria-hidden="true" />
@@ -157,7 +210,7 @@ export function ProfileCompletenessPage() {
                       <p className="text-base font-bold">{t(`profileCheck.item.${item.key}`)}</p>
                       <p className="text-sm text-muted-foreground">{item.done ? t('profileCheck.itemDone') : t(`profileCheck.itemHint.${item.key}`)}</p>
                     </div>
-                    {!item.done && (
+                    {!item.done && !withOfficer && (
                       <Button asChild size="sm" variant={item.key === firstOpen?.key ? 'primary' : 'outline'} className="min-h-[44px] shrink-0">
                         <Link to={`/onboarding/${uuid}?step=${item.step}`}>
                           {t('profileCheck.fixNow')}
@@ -168,7 +221,7 @@ export function ProfileCompletenessPage() {
                   </li>
                 ))}
               </ul>
-              {r.open_issues > 0 && (
+              {r.open_issues > 0 && !withOfficer && (
                 <p className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-100">
                   <AlertTriangle className="h-5 w-5 shrink-0" aria-hidden="true" />
                   <span>
@@ -180,7 +233,7 @@ export function ProfileCompletenessPage() {
             </Card>
 
             {/* One primary action */}
-            {r.can_complete ? (
+            {withOfficer ? null : r.can_complete ? (
               <Button variant="primary" size="lg" className="h-14 w-full text-lg" disabled={complete.isPending} onClick={() => complete.mutate()}>
                 {complete.isPending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <ShieldCheck className="h-5 w-5" aria-hidden="true" />}
                 {t('profileCheck.submit')}
