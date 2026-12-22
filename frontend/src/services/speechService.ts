@@ -350,10 +350,12 @@ export function loadServerVoices(): Promise<ServerVoiceInfo> {
     serverInfo = fetch('/api/voice', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then((r) => (r.ok ? r.json() : NO_SERVER))
       .then((d: ServerVoiceInfo) => (d && d.available ? d : NO_SERVER))
-      .catch(() => {
-        // Try again on the next read-aloud, not on every sentence.
-        window.setTimeout(() => (serverInfo = null), 60_000);
-        return NO_SERVER;
+      .catch(() => NO_SERVER)
+      .then((info) => {
+        // Not there (switched off, or the network failed): ask again in a minute, so a page
+        // left open picks the server voice up without a reload.
+        if (!info.available) window.setTimeout(() => (serverInfo = null), 60_000);
+        return info;
       });
   }
   return serverInfo;
